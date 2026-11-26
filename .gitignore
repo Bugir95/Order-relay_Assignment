@@ -1,0 +1,20 @@
+# FILE OWNER: ALL CODERS
+# PURPOSE: Exclude local environments, Python caches, test outputs, and build artifacts from Git.
+# IMPLEMENTATION CHECKLIST:
+# - Add only generated/local files; do not ignore source, tests, configuration, or required experiment outputs.
+# - Keep .env and credentials excluded.
+
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+htmlcov/
+.venv/
+venv/
+.env
+.idea/
+.vscode/
+dist/
+build/
+*.egg-info/
+.DS_Store
