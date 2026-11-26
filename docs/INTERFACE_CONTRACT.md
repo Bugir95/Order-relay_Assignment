@@ -9,18 +9,20 @@ Changing anything here needs a short team discussion, because all three people d
 | Piece | File |
 |---|---|
 | Event, EventType | `orderrelay/simulation/events.py` |
+| Simulation, SimulationOptions | `orderrelay/simulation/runner.py` |
 | Job | `orderrelay/simulation/job.py` |
 | EventQueue | `orderrelay/simulation/event_queue.py` |
 | LogicalProcess | `orderrelay/simulation/logical_process.py` |
-| SequentialDispatcher | `orderrelay/simulation/dispatcher.py` |
+| Sequential / Distributed / Async dispatchers | `orderrelay/simulation/dispatcher.py` |
 | Random streams | `orderrelay/rng.py` |
 | QueueModel (+ six models, factory) | `orderrelay/models/` |
 | Router, QueueLP | `orderrelay/system/router.py`, `orderrelay/system/queue_lp.py` |
 
 ## Event
 
-Fields: `time` (virtual seconds, finite and >= 0), `sequence`, `target_lp` (LP id string),
-`event_type`, `payload` (dict).
+Fields: `time` (virtual seconds, finite and >= 0), `sequence`, `target_lp` (destination LP id),
+`event_type`, `payload` (dict), `source_lp` (sender LP id; filled in automatically by
+`LogicalProcess.send`). This matches the assignment's "time, source, destination, payload".
 
 - **LPs never set `sequence`.** They leave it at 0; the dispatcher assigns a global counter
   at scheduling time. Equal timestamps are therefore processed in scheduling order.
@@ -48,18 +50,46 @@ Every LP has `lp_id`, `local_virtual_time`, `now`, `initialize()`, `handle_event
   so `self.now` is the time of the event being handled.
 - `initialize()` runs once, at time 0, before the first event; use it to schedule first events.
 
-## Dispatcher (sequential)
+## Dispatchers and Simulation
 
-`SequentialDispatcher(EventQueue(), end_time, trace=None).run([lps...])`
+Three dispatchers, all in `orderrelay/simulation/dispatcher.py`. **They process events in exactly
+the same (time, sequence) order, so they produce identical simulation results** (tested in
+`tests/test_dispatchers.py`); they differ only in how events are stored and executed.
 
+| `dispatcher_type` | Class | How it works |
+|---|---|---|
+| `sequential` | `SequentialDispatcher` | One central timestamp-ordered queue (assignment: centralized priority queue) |
+| `distributed` | `DistributedDispatcher` | One local event queue per LP; each step runs the LP whose next event is earliest |
+| `async` | `AsyncDispatcher` | Every LP is an asyncio task with a mailbox; the dispatcher hands over ONE event and awaits a Future for its completion, so virtual time stays under DES control. Uses `asyncio.Runner`, `TaskGroup` (lifecycle/cancellation), `Future` (completion notification), optional `handler_timeout` |
+
+Common rules:
 - All LPs are registered and initialized, then events run in (time, sequence) order.
 - Events with `time <= end_time` are processed (end time is inclusive). Later events are
   left in the queue. After `run()`, `now == end_time`.
 - Scheduling an event earlier than `now` raises `ValueError`; an event for an unknown LP
   raises `KeyError`.
-- `run()` returns `{"events_processed": ..., "final_time": ...}`.
 - `trace` is an optional callable `trace(event)` called before each event is handled.
-- Not agreed yet (Coder 1): the distributed dispatcher and the async runner.
+- LP handlers may be `async def` only under the async dispatcher (the others raise `TypeError`).
+  A failing handler stops the run and its original exception is re-raised.
+
+User-facing entry point (assignment Figure 4), in `orderrelay/simulation/runner.py`:
+
+```python
+sim = Simulation(SimulationOptions(end_time=1000, dispatcher_type="async"))  # or sequential / distributed
+sim.register_model("queue", QueueLP)                  # name -> factory(lp_id, **params)
+sim.create_logical_process("queue", "S3", queue_model=..., rng=..., next_lp="S4")
+stats = sim.run()                                     # or: await sim.run_async()
+```
+
+`stats` keeps **virtual time and wall-clock time separate** (assignment rule):
+`final_time` and `events_processed` are simulation facts; `wall_clock_seconds`,
+`events_per_wall_second` and `dispatcher_type` describe the real run. Compare dispatchers only
+through the wall-clock fields; model results (utilization, drop rate, response time) must not
+depend on the dispatcher.
+
+Not done: LadderQueue (the assignment lists it as a scalable priority queue). `EventQueue`
+(a binary heap = "least timestamp first") is used instead; any class with `push/pop/peek/
+is_empty/__len__` can replace it, and `DistributedDispatcher` accepts a `queue_factory`.
 
 ## Time and random numbers
 
@@ -99,6 +129,7 @@ All six models share the `QueueModel` base. Build them with
 `QueueLP(lp_id, queue_model, rng, router=None, next_lp=None)` is generic and contains **no
 business rules**.
 
+- Method names follow the assignment's reference Server design: `arrival()`, `begin_service()`, `end_service()`.
 - `ARRIVAL` event: admits the job; if service starts, schedules `SERVICE_COMPLETE` to itself.
 - `SERVICE_COMPLETE` event: starts the next waiting job (if any), **then** calls
   `router.on_completed(station, job, now)`.

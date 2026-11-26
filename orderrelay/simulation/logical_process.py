@@ -34,7 +34,7 @@ class LogicalProcess:
         """Schedule an event for `target_lp` at now + delay (the usual way to emit events)."""
         if delay < 0:
             raise ValueError(f"delay must be >= 0, got {delay!r}")
-        self.send_event(Event(self.now + delay, 0, target_lp, event_type, payload or {}))
+        self.send_event(Event(self.now + delay, 0, target_lp, event_type, payload or {}, self.lp_id))
 
     def initialize(self):
         raise NotImplementedError

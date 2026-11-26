@@ -6,6 +6,8 @@ AGREED (see docs/INTERFACE_CONTRACT.md) and IMPLEMENTED:
   it samples Exp(mu) from its own rng and schedules SERVICE_COMPLETE to itself at now + s.
 - SERVICE_COMPLETE event: starts the next waiting job (if any), THEN calls
   router.on_completed(...). Rejected arrivals call router.on_rejected(...).
+- Method names follow the assignment's reference "Server" design: arrival(), begin_service(),
+  end_service() (the "Processing event" notifications/logs = router calls + observations).
 - One StationObservation per job outcome is appended to `self.observations`
   (raw data for metrics; times are virtual seconds).
 TODO:
@@ -45,13 +47,13 @@ class QueueLP(LogicalProcess):
     def handle_event(self, event):
         job = event.payload["job"]
         if event.event_type == EventType.ARRIVAL:
-            self._on_arrival(job)
+            self.arrival(job)
         elif event.event_type == EventType.SERVICE_COMPLETE:
-            self._on_completion(job)
+            self.end_service(job)
         else:
             raise ValueError(f"{self.lp_id}: unexpected event type {event.event_type!r}")
 
-    def _on_arrival(self, job):
+    def arrival(self, job):
         now = self.now
         obs = StationObservation(job, arrival_time=now)
         result = self.queue_model.admit(job, now)
@@ -62,19 +64,19 @@ class QueueLP(LogicalProcess):
             return
         self._open[job] = obs
         if result.service_starts:
-            self._start_service(job)
+            self.begin_service(job)
 
-    def _start_service(self, job):
+    def begin_service(self, job):
         self._open[job].service_start_time = self.now
         duration = self.queue_model.sample_service_time(self.rng)
         self.send(self.lp_id, EventType.SERVICE_COMPLETE, {"job": job}, delay=duration)
 
-    def _on_completion(self, job):
+    def end_service(self, job):
         now = self.now
         obs = self._open.pop(job)
         obs.outcome, obs.completion_time = "completed", now
         self.observations.append(obs)
         next_job = self.queue_model.service_completed(now)
         if next_job is not None:
-            self._start_service(next_job)
+            self.begin_service(next_job)
         self.router.on_completed(self, job, now)

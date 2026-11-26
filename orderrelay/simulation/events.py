@@ -1,7 +1,8 @@
 """Timestamped events exchanged between logical processes.
 
 Owner: Coder 1.
-AGREED (see docs/INTERFACE_CONTRACT.md): the Event fields below, the EventType names,
+AGREED (see docs/INTERFACE_CONTRACT.md): the Event fields below (time, source, destination,
+payload, as the assignment's Event definition requires), the EventType names,
 and the rule that LPs leave `sequence` at 0 -- the dispatcher assigns the real value.
 TODO (Coder 1):
 - Add source LP / trace metadata only if the distributed dispatcher really needs it.
@@ -29,6 +30,7 @@ class Event:
     target_lp: str = field(compare=False)
     event_type: str = field(compare=False)
     payload: dict[str, Any] = field(default_factory=dict, compare=False)
+    source_lp: str | None = field(default=None, compare=False)   # sender (set by LogicalProcess.send)
 
     def __post_init__(self):
         if not math.isfinite(self.time) or self.time < 0:

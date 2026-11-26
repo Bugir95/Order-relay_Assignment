@@ -14,9 +14,9 @@ items marked (done) exist already and only need review/extension.
 Coder 1 and Coder 2 have less core work now, and Coder 3 has the most (S1-S6 flow, retries,
 metrics, experiments). Suggested hand-offs:
 
-- **Coder 1** (after sequential kernel review): take the experiment runner + confidence
-  intervals + `rng`/replication handling, then the async runner. Distributed dispatcher is
-  last and only if the assignment requires it.
+- **Coder 1** (kernel is finished): own the **dispatcher comparison study** (sequential vs
+  distributed vs asyncio: wall-clock time, events/s vs load; the professor wants the pros and
+  cons of asyncio analysed), then the experiment runner + confidence intervals + replications.
 - **Coder 2** (after analytic formulas + model tests): take `metrics/collector.py` and
   `verification/invariants.py`, since both consume `station.observations` and model counters.
 - **Coder 3**: focus on config, SourceLP/SinkLP, routers (S4 retry, S5 reoffer, S6), topology
@@ -37,7 +37,7 @@ Responsibilities:
 7. End-time termination, event counters, task errors and cancellation.
 8. Trace logging and scheduler-level tests.
 
-**Status:** items 1-4 and 7 (basic form) are done. Remaining: 5, 6, trace logging and more tests.
+**Status:** items 1-7 are done: Event/EventQueue/LP, sequential + distributed (per-LP queues) + asyncio dispatchers with identical results, `Simulation` class (assignment Figure 4), wall-clock vs virtual stats. Remaining: optional LadderQueue, richer trace logging, more tests.
 
 **Deliverable:** A generic DES engine that can run toy LPs without any OrderRelay-specific code.
 
