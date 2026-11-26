@@ -1,66 +1,87 @@
-# OrderRelay: How to Run
+# BkSys - BkiTevSim Simulation Framework
 
-A Python discrete-event simulation (DES) framework for the OrderRelay system.
-This is a skeleton: parts of it are intentionally unfinished (see "Current status").
+**BkiTevSim - System Performance Evaluation Simulation for Course CO3007**
 
-For the project background, modeling rules and station table, see
-[`docs/PROJECT_OVERVIEW.md`](docs/PROJECT_OVERVIEW.md).
+---
 
-## Requirements
+## Overview
 
-- Python **3.11 or newer**
-- No runtime dependencies (standard library only)
-- `pytest` and `pytest-cov` for running tests (listed in `requirements.txt`)
+BkitEvsim is a simulation framework designed for system performance evaluation and simulation. Built for HCMC University of Technology (VNU-HCM) Course CO3007, this framework provides both synchronous and coroutine-based simulation capabilities with multiple dispatcher options.
 
-## Setup after downloading
-
-1. Unzip the archive and open a terminal in the project folder
-   (the one containing this README).
-
-2. Create and activate a virtual environment:
-
-   ```bash
-   python -m venv .venv
-   ```
-
-   - Windows (PowerShell): `.venv\Scripts\Activate.ps1`
-   - Windows (cmd): `.venv\Scripts\activate.bat`
-   - macOS / Linux: `source .venv/bin/activate`
-
-3. Install the dependencies and the project itself:
-
-   ```bash
-   pip install -r requirements.txt
-   pip install -e .
-   ```
-
-   (Alternative, one step: `pip install -e ".[dev]"`)
-
-## Run the tests
-
+### Build Targets
 ```bash
-python -m pytest
+# Build and run all examples
+make examples
+
+# Run coroutine network simulation
+make examples-coro
+
+# Run distributed sequential dispatcher app
+make examples-distributed
+
+# Run simple synchronous app (no asyncio)
+make examples-sync
 ```
 
-## Run the simulator
-
+### Individual Example Commands
 ```bash
-python -m orderrelay
+# Network simulation (coroutine-based)
+python3 -m scenarios.coroutine_network_sim
+
+# Distributed sequential dispatcher (coroutine)
+python3 -m apps.distributed_sequential_app
+
+# Synchronous sequential dispatcher (sync)
+python3 -m apps.synchronous_sequential_app
 ```
 
-## Current status
+## Usage Examples
 
-The entry point (`orderrelay/__main__.py`) is still a TODO, so
-`python -m orderrelay` currently raises `NotImplementedError`. That is expected
-until the engine and stations are implemented. Passing starter tests only means
-the basic interfaces work, not that the simulator is complete or validated.
+### Creating a Synchronous LP
+```python
+from bkitevsim.core import Event, BkSysLogicalProcess, BkSysLogicalProcessState
 
-## Project layout
+class MyLP(BkSysLogicalProcess):
+    def initialize(self):
+        event = Event(timestamp=0.0, sender_id=self.lp_id, 
+                     receiver_id=self.lp_id, event_type="COMPUTE", payload={"step": 0})
+        self.send_event(event)
+    
+    def handle_event(self, event):
+        self.local_virt_time = event.timestamp
+        # Process event...
+```
 
-| Path | Contents |
-|---|---|
-| `orderrelay/` | Source code (simulation kernel, queue models, system, metrics, experiments, verification) |
-| `tests/` | Unit, integration and verification tests |
-| `docs/` | Project overview, interface contract, work division, plan and open design questions |
-| `requirements.txt` | Python version note and test tools |
-| `pyproject.toml` | Package metadata and pytest configuration |
+### Creating a Coroutine LP
+```python
+from bkitevsim.core import Event, BkSysCoLogicalProcess, BkSysLogicalProcessState
+
+class MyCoLP(BkSysCoLogicalProcess):
+    async def coroutine_run(self):
+        event = Event(timestamp=0.0, sender_id=self.lp_id, 
+                     receiver_id=self.lp_id, event_type="START", payload={})
+        self.send_event(event)
+        
+        while self._event_loop and self._event_loop.current_time < self._event_loop.end_time:
+            event = await self.wait_for("COMPUTE")
+            # Process event...
+            await self.advance_time(0.1)
+```
+
+## License
+
+This project is licensed under the terms specified in [LICENSE](LICENSE) - educational use only for course CO3007 at HCMC University of Technology.
+
+---
+
+**Copyright (C) 2026 pdnguyen of HCMC University of Technology VNU-HCM**
+
+*BkitEvsim - System Performance Evaluation Simulation for Course CO3007*
+
+## OrderRelay assignment implementation
+
+The OrderRelay coding extension is documented in [README_ORDERRELAY.md](README_ORDERRELAY.md).
+Run a single simulation with `python -m orderrelay` or generate raw paired
+replication records with `python -m orderrelay.experiments.run`. The latter
+produces raw execution output only; it does not perform statistical analysis or
+create charts.

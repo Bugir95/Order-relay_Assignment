@@ -4,17 +4,10 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "orderrelay-spe"
-version = "0.2.0"
-description = "Discrete-event simulation framework for OrderRelay"
+version = "0.1.0"
+description = "OrderRelay DES application built on the lecturer-provided BkSys framework"
 requires-python = ">=3.11"
 dependencies = []
 
-[project.optional-dependencies]
-dev = ["pytest>=8.0", "pytest-cov>=5.0"]
-
 [tool.setuptools.packages.find]
-include = ["orderrelay*"]
-
-[tool.pytest.ini_options]
-testpaths = ["tests"]
-python_files = ["test_*.py"]
+include = ["bkitevsim*", "orderrelay*"]
