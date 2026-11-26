@@ -1,29 +1,22 @@
+"""Simulation orchestration and asyncio coordination layer.
+
+Owner: Coder 1.
+TODO:
+- Expose a synchronous sequential run for verification.
+- Add async run/coordination using asyncio.TaskGroup, gather, Futures or as_completed
+  where appropriate to the chosen dispatcher design.
+- Use asyncio for coordination/I/O, NOT for advancing simulated service time.
+- Ensure task lifecycle, exceptions and cancellation are handled.
+- Keep virtual timestamp progression controlled by the DES scheduler.
 """
-FILE OWNER: CODER 1 (engine result contract) + CODER 3 (report integration)
-PURPOSE: High-level wrapper to execute a simulation and return run metadata.
-IMPLEMENTATION CHECKLIST:
-- Return a stable result object containing virtual time, processed events, termination reason, and component statistics.
-- Keep execution policy in the dispatcher and reporting/aggregation in metrics modules.
-- Provide a clean hook for sequential versus asynchronous dispatcher implementations.
-"""
-
-from dataclasses import dataclass
-from .dispatcher import Dispatcher
-
-
-@dataclass
-class Simulation:
-    dispatcher: Dispatcher
-
 
 class SimulationRunner:
-    def __init__(self, simulation: Simulation) -> None:
-        self.simulation = simulation
+    def __init__(self, config, dispatcher):
+        self.config = config
+        self.dispatcher = dispatcher
 
-    def run(self):
-        self.simulation.dispatcher.run()
-        # TODO: collect and return metrics/statistics from registered components.
-        return {
-            "virtual_time": self.simulation.dispatcher.virtual_time,
-            "events_processed": self.simulation.dispatcher.events_processed,
-        }
+    def run(self, logical_processes):
+        return self.dispatcher.run(logical_processes)
+
+    async def run_async(self, logical_processes):
+        raise NotImplementedError

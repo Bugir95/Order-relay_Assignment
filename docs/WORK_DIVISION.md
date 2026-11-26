@@ -1,117 +1,93 @@
-<!--
-FILE OWNER: ALL CODERS (team contract; Coder 3 maintains)
-PURPOSE: Ownership, shared interfaces, milestones, and integration responsibilities.
-IMPLEMENTATION CHECKLIST:
-- Confirm exact method signatures and event payload fields together before implementation.
-- Update ownership only by team agreement; avoid overlapping edits to another coder’s modules.
-- Record decisions on retries, capacity, metric definitions, random streams, and async execution here.
--->
+# Three-Coder Work Division
 
-# Work division — 3 coders
+## Status: shared foundation already built
 
-## Shared engineering rules
+To remove the "Coder 2 and 3 wait for Coder 1" dependency, the shared basics are already
+implemented and tested (see `INTERFACE_CONTRACT.md`): Event/Job, EventQueue, LogicalProcess,
+SequentialDispatcher, random streams, the generic `QueueModel` plus all six model classes and
+a factory, `Router`, and `QueueLP`. A Source -> QueueLP -> Sink toy run works today.
+**Everybody can start coding against these immediately.** The lists below are what is *left*;
+items marked (done) exist already and only need review/extension.
 
-1. Agree on the interfaces below before parallel coding.
-2. Each coder works on a separate branch and opens a pull request.
-3. Do not edit another coder's owned modules without discussing it first.
-4. Every feature must include tests.
-5. Use virtual timestamps for all simulated delays. Never use `asyncio.sleep()` for service time.
-6. Use a separate `random.Random(seed)` per replication. Avoid module-global random state.
-7. Keep business rules (payment retry, shipper rejection, notification drop) outside the generic DES scheduler.
+### Rebalancing for a short deadline
 
-## Coder 1 — DES engine and asynchronous coordination
+Coder 1 and Coder 2 have less core work now, and Coder 3 has the most (S1-S6 flow, retries,
+metrics, experiments). Suggested hand-offs:
+
+- **Coder 1** (after sequential kernel review): take the experiment runner + confidence
+  intervals + `rng`/replication handling, then the async runner. Distributed dispatcher is
+  last and only if the assignment requires it.
+- **Coder 2** (after analytic formulas + model tests): take `metrics/collector.py` and
+  `verification/invariants.py`, since both consume `station.observations` and model counters.
+- **Coder 3**: focus on config, SourceLP/SinkLP, routers (S4 retry, S5 reoffer, S6), topology
+  wiring and the report. Resolve the open design questions first.
+
+
+## Coder 1 — DES kernel and asynchronous coordination
 
 **Owns:** `orderrelay/simulation/`
 
-Tasks:
-- Implement and test Event/EventQueue ordering, including deterministic tie-breaking.
-- Complete Dispatcher lifecycle, end-time handling, causality checks, and event counting.
-- Implement LogicalProcess registration/binding and event delivery.
-- Define the async coordination boundary required by the course. Preserve virtual-time ordering; asynchronous tasks must not advance simulation time using wall-clock sleeps.
-- If sequential and distributed dispatchers are required, define a common dispatcher interface and implement the sequential version first.
-- Add tests for same-time events, empty queue, end-time cutoff, invalid target LP, and causality.
+Responsibilities:
+1. Event representation and deterministic event ordering.
+2. EventQueue implementation and tests.
+3. LogicalProcess base contract and scheduler binding.
+4. Sequential dispatcher and virtual clock.
+5. Distributed/partitioned dispatcher design and causality strategy.
+6. Async orchestration with asyncio (TaskGroup, gather, Futures/as_completed as appropriate).
+7. End-time termination, event counters, task errors and cancellation.
+8. Trace logging and scheduler-level tests.
 
-**Deliverable:** tested DES engine that can run a small toy Source → Queue → Sink simulation.
+**Status:** items 1-4 and 7 (basic form) are done. Remaining: 5, 6, trace logging and more tests.
 
-## Coder 2 — Queueing models and generic station behavior
+**Deliverable:** A generic DES engine that can run toy LPs without any OrderRelay-specific code.
 
-**Owns:** `orderrelay/models/` and `orderrelay/system/queue_lp.py`
+## Coder 2 — Queueing models and station queue mechanics
 
-Tasks:
-- Implement admission semantics for M/M/c, M/M/∞, M/M/1, M/M/n/n, M/M/c/K, and M/M/1/K.
-- Implement QueueLP arrival and service-completion handling with FIFO waiting where applicable.
-- Track per-job arrival/start/completion timestamps.
-- Track busy-server time correctly for multiple servers and finite observation windows.
-- Enforce total-capacity convention K = jobs in service + jobs waiting for S5/S6.
-- Add tests for idle-server admission, FIFO waiting, full buffer rejection, infinite-server behavior, and utilization accounting.
+**Owns:** `orderrelay/models/`, `orderrelay/system/queue_lp.py`, `orderrelay/verification/`
 
-**Deliverable:** reusable, tested queue model components independent of OrderRelay business flow.
+Responsibilities:
+1. Implement all six required models: M/M/1, M/M/1/K, M/M/∞, M/M/n/n, M/M/c, M/M/c/K.
+2. Define admission, service-start, waiting-buffer and completion transitions.
+3. Implement exponential service sampling through injected random generators.
+4. Preserve FIFO and capacity invariants.
+5. Implement the generic QueueLP wrapper with Coder 1's LP/event interfaces.
+6. Add theoretical queue formulas and compare simulation against analytical results.
+7. Write unit tests for boundaries, full buffers, idle servers and completions.
 
-## Coder 3 — OrderRelay workflow, metrics, experiments, and integration
+**Status:** items 1-5 are implemented in basic form (shared `QueueModel`, `QueueLP`). Remaining: 6 (formulas and comparison) and 7 (per-model tests; shared tests exist in `tests/test_queue_models.py`).
 
-**Owns:** `orderrelay/config.py`, `orderrelay/system/orderrelay_system.py`, `source_lp.py`, `sink_lp.py`, `metrics/`, `experiments/`, `tests/integration/`, and docs.
+**Deliverable:** Six independently tested queue models and a generic station LP.
 
-Tasks:
-- Build the 8-LP topology: SourceLP + S1–S6 + SinkLP.
-- Wire the actual message flow and payload/order identifiers.
-- Implement payment authorization retry/backoff (maximum 4 attempts total) and shipper rejection/re-offer (maximum 4 offers total), coordinating with Coder 2's queue interface.
-- Define order-level vs message-level drop accounting.
-- Calculate utilization, drop rate, mean response time, and conservation/accounting indicators.
-- Implement baseline and study-factor configurations (`n4`, `(c5,K5)`), replications, paired seeds, warm-up removal, and 95% confidence intervals.
-- Add end-to-end tests and document assumptions.
+## Coder 3 — OrderRelay application, metrics, experiments and integration
 
-**Deliverable:** runnable OrderRelay scenarios, experiment runner, and metrics report.
+**Owns:** `config.py`, `orderrelay/system/` except `queue_lp.py`, `metrics/`, `experiments/`, `orderrelay/__main__.py`, integration tests/docs.
 
-## Integration contract (agree before coding)
+Responsibilities:
+1. Confirm the six-station message flow and sender/receiver responsibilities with design team.
+2. Configure S1–S6 using the required queue models.
+3. Implement SourceLP, SinkLP and topology wiring.
+4. Implement order IDs, message types, HTTP ACK semantics and terminal outcomes.
+5. Implement S4 payment retries/backoff and S5 shipper rejection/reoffers as explicit events.
+6. Keep S6 notification-message drops distinct from order drops.
+7. Define and calculate utilization, drop rate and response time precisely.
+8. Implement workloads, warm-up, replications, paired seeds, confidence intervals and reports.
+9. Integrate the engine and queue models; maintain runnable scenarios.
 
-### Event
-`Event(time, event_type, target_lp, payload)`; event ordering is by `time`, then stable sequence number.
+**Deliverable:** A complete OrderRelay scenario running on the generic engine with reproducible performance reports.
 
-### Common event types
-- `ARRIVAL`
-- `SERVICE_COMPLETE`
-- `RETRY_PAYMENT`
-- `SHIPPER_REOFFER`
-- `NOTIFICATION`
+## Shared integration rules
 
-### Job payload minimum
-```python
-{
-    "order_id": int,
-    "created_at": float,
-    "attempt": int,       # only for retry/offer flows
-    "message_type": str,  # for notification messages
-}
-```
+- The Event, LogicalProcess, dispatcher, Job, Router and QueueLP interfaces are already published in `INTERFACE_CONTRACT.md`.
+- Do not create a second scheduler, virtual clock, event-type list or random-number helper.
+- Coder 3 wires the application only through the published LP/event/Router APIs.
+- Changes to shared interfaces require a short design discussion and a pull request.
+- Each coder writes tests for their owned modules.
+- Merge feature branches into `dev`; only tested `dev` is merged to `main`.
 
-### Logical process
-- `initialize() -> None`
-- `handle_event(event: Event) -> None`
-- `send(event: Event) -> None`
+## Suggested branches
 
-### Queue station
-- Accept an arrival event with an order/message payload.
-- Decide immediate service, FIFO wait, or reject using its QueueModel.
-- Schedule service completion at `now + Exp(mu)`.
-- On completion, forward the job to the configured next LP.
-- Return structured counters/state for metrics; do not print from the event loop.
-
-### Configuration
-All rates are in per-second units; all timestamps/durations are simulation seconds. `K` means total system capacity for finite-capacity stations.
-
-## Integration milestones
-
-1. **Milestone 1:** Coder 1 delivers event queue + dispatcher; Coder 2 delivers queue model admission policies; Coder 3 delivers config + topology skeleton.
-2. **Milestone 2:** connect generic QueueLP to DES engine using the agreed Event/LP interface.
-3. **Milestone 3:** implement S4/S5 retry and rejection rules; settle accounting definitions.
-4. **Milestone 4:** integrate metrics and experiment runner; run baseline.
-5. **Milestone 5:** verification against analytical M/M/1, M/M/c, M/M/n/n, and finite-capacity queue results; then full-system experiments.
-
-## Pull request checklist
-
-- [ ] Scope limited to owned files
-- [ ] Tests added/updated
-- [ ] `pytest` passes
-- [ ] No real-time sleep used for simulated service
-- [ ] Random seed behavior is reproducible
-- [ ] Units and assumptions documented
+- `main` — stable releases
+- `dev` — integration
+- `feature/des-kernel` — Coder 1
+- `feature/queue-models` — Coder 2
+- `feature/orderrelay-app` — Coder 3

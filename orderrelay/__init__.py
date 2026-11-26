@@ -1,7 +1,7 @@
-"""
-FILE OWNER: ALL CODERS
-PURPOSE: Package marker and package-level version/exports if needed.
-IMPLEMENTATION CHECKLIST:
-- Keep this minimal; do not put simulation logic here.
+"""OrderRelay DES package.
+
+Owner: All coders.
+TODO: Keep package-level exports minimal; avoid circular imports.
 """
 
+__version__ = "0.2.0"

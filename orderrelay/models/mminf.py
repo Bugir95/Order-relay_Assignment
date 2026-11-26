@@ -1,21 +1,15 @@
+"""M/M/∞ queue model.
+
+Owner: Coder 2.
+Model purpose: Infinite parallel servers: every arrival starts service immediately; no waiting or capacity blocking.
+Behaviour comes from QueueModel; this class only fixes the parameters.
+TODO: unit tests (tests/test_queue_models.py) and analytical verification.
 """
-FILE OWNER: CODER 2
-PURPOSE: M/M/∞ model where every arrival immediately receives its own server.
-IMPLEMENTATION CHECKLIST:
-- Never reject due to server capacity and never wait for a server.
-- Track concurrent jobs for mean number busy and aggregate service activity.
-- Clarify utilization reporting because there is no fixed finite server count.
-"""
+
+import math
 
 from .queue_model import QueueModel
 
-
-class MMInf(QueueModel):
-    def can_start_service(self, busy_servers: int) -> bool:
-        return True
-
-    def can_wait(self, busy_servers: int, waiting_count: int) -> bool:
-        return False
-
-    def can_admit(self, busy_servers: int, waiting_count: int) -> bool:
-        return True
+class MMInfModel(QueueModel):
+    def __init__(self, service_rate):
+        super().__init__(service_rate, servers=math.inf, capacity=None)

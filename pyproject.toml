@@ -1,18 +1,11 @@
-# FILE OWNER: ALL CODERS (Coder 3 coordinates changes)
-# PURPOSE: Python package metadata, supported Python version, dependencies, and pytest configuration.
-# IMPLEMENTATION CHECKLIST:
-# - Keep runtime dependencies minimal; add a package only when justified by the assignment.
-# - Add optional development dependencies and lint/type-check tools only after team agreement.
-# - Keep test discovery and package discovery working from a clean clone.
-
 [build-system]
 requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "orderrelay"
-version = "0.1.0"
-description = "Discrete-event simulation of the OrderRelay message-processing system"
+name = "orderrelay-spe"
+version = "0.2.0"
+description = "Discrete-event simulation framework for OrderRelay"
 requires-python = ">=3.11"
 dependencies = []
 
@@ -24,5 +17,4 @@ include = ["orderrelay*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["."]
-addopts = "-ra"
+python_files = ["test_*.py"]

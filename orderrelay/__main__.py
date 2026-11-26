@@ -1,23 +1,16 @@
+"""Command-line entry point.
+
+Owner: Coder 3 (application/integration).
+TODO:
+- Parse run options (end time, seed, dispatcher, scenario).
+- Build the configured OrderRelay topology.
+- Run it through the simulation runner.
+- Print/export metrics and configuration metadata.
+- Do not claim a valid run until all TODOs in the engine and stations are implemented.
 """
-FILE OWNER: CODER 3
-PURPOSE: Command-line entry point for running a configured OrderRelay simulation.
-IMPLEMENTATION CHECKLIST:
-- Parse or load runtime configuration (end time, seed, arrival rate, station parameters).
-- Build the system, execute it, and print a concise reproducible summary/report.
-- Handle invalid configuration and incomplete implementation gracefully; never hide failed tests or TODOs.
-"""
 
-from orderrelay.config import SimulationConfig
-from orderrelay.system.orderrelay_system import build_orderrelay
-from orderrelay.simulation.runner import SimulationRunner
-
-
-def main() -> None:
-    config = SimulationConfig()
-    simulation = build_orderrelay(config)
-    results = SimulationRunner(simulation).run()
-    print(results)
-
+def main():
+    raise NotImplementedError("Complete the simulator before running an application scenario.")
 
 if __name__ == "__main__":
     main()

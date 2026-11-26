@@ -1,53 +1,80 @@
-"""
-FILE OWNER: CODER 2 (generic queue mechanics); Coder 3 adds station policy through composition/subclasses
-PURPOSE: Generic station LP that applies a QueueModel, schedules service completions, and forwards completed jobs.
-IMPLEMENTATION CHECKLIST:
-- Handle ARRIVAL and SERVICE_COMPLETE events; reject unknown event types explicitly.
-- Maintain FIFO waiting jobs and busy-server state consistent with the selected QueueModel.
-- On service start, sample Exp(mu) and schedule SERVICE_COMPLETE at current virtual time + sampled duration; never use asyncio.sleep().
-- On completion, release one server, update busy-time integrals, forward the completed payload to next_lp, then start the next FIFO job if present.
-- Preserve order_id, created_at, station arrival/start/completion timestamps, attempt counts, and message metadata.
-- Handle finite-capacity drops and record structured station-level counters without printing inside event handlers.
-- Account busy time correctly when the simulation ends before a service completion.
-- Keep payment retries, shipper re-offers, and notification drop semantics outside generic queue admission.
+"""Generic queue-station Logical Process wrapper.
+
+Owner: Coder 2 (queue behavior) + Coder 3 (application integration).
+AGREED (see docs/INTERFACE_CONTRACT.md) and IMPLEMENTED:
+- ARRIVAL event: payload["job"] is a Job. The LP calls queue_model.admit(); if service starts
+  it samples Exp(mu) from its own rng and schedules SERVICE_COMPLETE to itself at now + s.
+- SERVICE_COMPLETE event: starts the next waiting job (if any), THEN calls
+  router.on_completed(...). Rejected arrivals call router.on_rejected(...).
+- One StationObservation per job outcome is appended to `self.observations`
+  (raw data for metrics; times are virtual seconds).
+TODO:
+- Coder 2: test the LP against analytical results (see verification/).
+- Coder 3: supply routers for S1-S6 (retries/reoffers are done in a Router, not here).
 """
 
-from collections import deque
-from random import Random
+from dataclasses import dataclass
+
+from orderrelay.simulation.events import EventType
 from orderrelay.simulation.logical_process import LogicalProcess
-from orderrelay.simulation.events import Event
-from orderrelay.models.queue_model import QueueModel
+from .router import ForwardRouter
+
+
+@dataclass
+class StationObservation:
+    job: object
+    arrival_time: float
+    outcome: str = "pending"            # "completed" or "rejected"
+    service_start_time: float | None = None
+    completion_time: float | None = None
+    reason: str | None = None           # rejection reason
 
 
 class QueueLP(LogicalProcess):
-    """Generic queue station. Extend/compose for station-specific business rules."""
-
-    def __init__(self, lp_id: str, service_rate: float, model: QueueModel,
-                 rng: Random, next_lp: str, is_sink: bool = False) -> None:
+    def __init__(self, lp_id, queue_model, rng, router=None, next_lp=None):
         super().__init__(lp_id)
-        self.service_rate = service_rate
-        self.model = model
+        self.queue_model = queue_model
         self.rng = rng
-        self.next_lp = next_lp
-        self.waiting = deque()
-        self.busy_servers = 0
-        self.is_sink = is_sink
-        self.completed = 0
-        self.dropped = 0
-        self.busy_time = 0.0
-        self.last_busy_update = 0.0
-        self.response_times: list[float] = []
+        self.router = router if router is not None else ForwardRouter(next_lp)
+        self.observations = []
+        self._open = {}                 # Job -> StationObservation (jobs still in the station)
 
-    def initialize(self) -> None:
+    def initialize(self):
         pass
 
-    def handle_event(self, event: Event) -> None:
-        # TODO: implement ARRIVAL and SERVICE_COMPLETE.
-        # Track arrival timestamp per job; schedule completion at t + Exp(service_rate).
-        # When service completes, forward the job to next_lp.
-        raise NotImplementedError
+    def handle_event(self, event):
+        job = event.payload["job"]
+        if event.event_type == EventType.ARRIVAL:
+            self._on_arrival(job)
+        elif event.event_type == EventType.SERVICE_COMPLETE:
+            self._on_completion(job)
+        else:
+            raise ValueError(f"{self.lp_id}: unexpected event type {event.event_type!r}")
 
-    def _sample_service_time(self) -> float:
-        from math import log
-        u = self.rng.random()
-        return -log(1.0 - u) / self.service_rate
+    def _on_arrival(self, job):
+        now = self.now
+        obs = StationObservation(job, arrival_time=now)
+        result = self.queue_model.admit(job, now)
+        if not result.accepted:
+            obs.outcome, obs.reason = "rejected", result.reason
+            self.observations.append(obs)
+            self.router.on_rejected(self, job, now, result.reason)
+            return
+        self._open[job] = obs
+        if result.service_starts:
+            self._start_service(job)
+
+    def _start_service(self, job):
+        self._open[job].service_start_time = self.now
+        duration = self.queue_model.sample_service_time(self.rng)
+        self.send(self.lp_id, EventType.SERVICE_COMPLETE, {"job": job}, delay=duration)
+
+    def _on_completion(self, job):
+        now = self.now
+        obs = self._open.pop(job)
+        obs.outcome, obs.completion_time = "completed", now
+        self.observations.append(obs)
+        next_job = self.queue_model.service_completed(now)
+        if next_job is not None:
+            self._start_service(next_job)
+        self.router.on_completed(self, job, now)

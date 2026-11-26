@@ -1,15 +1,13 @@
+"""M/M/1/K queue model.
+
+Owner: Coder 2.
+Model purpose: One server, finite TOTAL system capacity K (in service + waiting).
+Behaviour comes from QueueModel; this class only fixes the parameters.
+TODO: unit tests (tests/test_queue_models.py) and analytical verification.
 """
-FILE OWNER: CODER 2
-PURPOSE: M/M/1/K finite-capacity queue with one server and total capacity K.
-IMPLEMENTATION CHECKLIST:
-- Use the same total-capacity convention as M/M/c/K.
-- Validate K >= 1 and reject only when the full system capacity is reached.
-- Test K=1 and larger-capacity behavior.
-"""
 
-from .mmck import MMcK
+from .queue_model import QueueModel
 
-
-class MM1K(MMcK):
-    def __init__(self, capacity: int) -> None:
-        super().__init__(servers=1, capacity=capacity)
+class MM1KModel(QueueModel):
+    def __init__(self, service_rate, capacity):
+        super().__init__(service_rate, servers=1, capacity=capacity)
