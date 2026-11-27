@@ -12,6 +12,14 @@ from orderrelay.system.config import OrderRelayConfig, StationConfig
 SOURCE, SINK = 0, 7
 STATION_IDS = {f"S{i}": i for i in range(1, 7)}
 
+
+def _remove_consumed_event(lp: BkSysCoLogicalProcess, event: Event) -> None:
+    """Remove the copy buffered by BkSys handle_event after its Future resolves."""
+    for index, pending in enumerate(lp._pending_events):
+        if pending is event:
+            lp._pending_events.pop(index)
+            return
+
 @dataclass
 class WaitingOrder:
     payload: dict[str, Any]
@@ -22,6 +30,7 @@ class SourceLP(BkSysCoLogicalProcess):
         super().__init__(lp_id, BkSysLogicalProcessState())
         self.config, self.rng, self.metrics = config, rng, metrics
         self.next_order_id = 1
+        self._coroutine_mode = False
 
     def initialize(self) -> None:
         first_time = self.rng.expovariate(self.config.arrival_rate)
@@ -39,12 +48,28 @@ class SourceLP(BkSysCoLogicalProcess):
         self.metrics.orders_created += 1
         return order
 
-    async def handle_event_async(self, event: Event) -> None:
-        import asyncio
-        await asyncio.sleep(0)
-        self.handle_event(event)
-
     def handle_event(self, event: Event) -> None:
+        if self._coroutine_mode:
+            super().handle_event(event)
+        else:
+            self._process_event(event)
+
+    async def coroutine_run(self) -> None:
+        self._coroutine_mode = True
+        first_time = self.rng.expovariate(self.config.arrival_rate)
+        if first_time <= self.config.end_time:
+            self.send_event(Event(first_time, self.lp_id, STATION_IDS["S1"],
+                                  "ARRIVAL", self._new_order(first_time)))
+            next_time = first_time + self.rng.expovariate(self.config.arrival_rate)
+            if next_time <= self.config.end_time:
+                self.send_event(Event(next_time, self.lp_id, self.lp_id, "GENERATE", None))
+
+        while True:
+            event = await self.wait_for("GENERATE")
+            _remove_consumed_event(self, event)
+            self._process_event(event)
+
+    def _process_event(self, event: Event) -> None:
         if event.event_type == "GENERATE":
             order = self._new_order(event.timestamp)
             self.send_event(Event(event.timestamp, self.lp_id, STATION_IDS["S1"], "ARRIVAL", order))
@@ -65,6 +90,7 @@ class QueueStationLP(BkSysCoLogicalProcess):
         self.waiting: deque[WaitingOrder] = deque()
         self.busy = 0
         self._in_system = 0
+        self._coroutine_mode = False
 
     @property
     def server_limit(self) -> int | None:
@@ -127,12 +153,21 @@ class QueueStationLP(BkSysCoLogicalProcess):
         elif self.name == "S6":
             self.metrics.notifications_dropped += 1
 
-    async def handle_event_async(self, event: Event) -> None:
-        import asyncio
-        await asyncio.sleep(0)
-        self.handle_event(event)
-
     def handle_event(self, event: Event) -> None:
+        if self._coroutine_mode:
+            super().handle_event(event)
+        else:
+            self._process_event(event)
+
+    async def coroutine_run(self) -> None:
+        self._coroutine_mode = True
+        event_types = ["ARRIVAL", "RETRY_ARRIVAL", "SERVICE_COMPLETE"]
+        while True:
+            event = await self.wait_for_multiple(event_types)
+            _remove_consumed_event(self, event)
+            self._process_event(event)
+
+    def _process_event(self, event: Event) -> None:
         now = event.timestamp
         if event.event_type in {"ARRIVAL", "RETRY_ARRIVAL"}:
             payload = event.payload
@@ -193,16 +228,26 @@ class SinkLP(BkSysCoLogicalProcess):
     def __init__(self, lp_id: int, metrics: MetricsCollector):
         super().__init__(lp_id, BkSysLogicalProcessState())
         self.metrics = metrics
+        self._coroutine_mode = False
 
     def initialize(self) -> None:
         pass
 
-    async def handle_event_async(self, event: Event) -> None:
-        import asyncio
-        await asyncio.sleep(0)
-        self.handle_event(event)
-
     def handle_event(self, event: Event) -> None:
+        if self._coroutine_mode:
+            super().handle_event(event)
+        else:
+            self._process_event(event)
+
+    async def coroutine_run(self) -> None:
+        self._coroutine_mode = True
+        event_types = ["HTTP_ACK", "ORDER_FINISHED"]
+        while True:
+            event = await self.wait_for_multiple(event_types)
+            _remove_consumed_event(self, event)
+            self._process_event(event)
+
+    def _process_event(self, event: Event) -> None:
         if event.event_type == "HTTP_ACK":
             self.metrics.http_response_sum += event.timestamp - event.payload["created_at"]
             self.metrics.http_responses += 1

@@ -48,7 +48,7 @@ async def run_orderrelay(config: OrderRelayConfig | None = None) -> dict:
     engine = AsyncDES(config.end_time)
     for lp in _build_lps(config, metrics):
         engine.register(lp)
-    runtime = await engine.run()
+    runtime = await engine.run_async()
     runtime["dispatcher"] = "bkys_asyncio_coroutine"
     return _make_result(config, metrics, runtime)
 
