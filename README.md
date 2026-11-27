@@ -88,3 +88,5 @@ simulation with `python -m orderrelay`, generate raw replications with
 `python -m orderrelay.experiments.summarize`. Exploratory outputs and their
 provenance are in [results/README.md](results/README.md). The implemented
 event flow and class diagram are in [ARCHITECTURE.md](ARCHITECTURE.md).
+The [three-mechanism evaluation](MECHANISM_EVALUATION.md) contains the
+assignment requirements, runtime comparison method and reproducible measurements.

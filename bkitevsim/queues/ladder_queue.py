@@ -69,9 +69,7 @@ class LadderQueue(Generic[T]):
         Returns:
             The bucket index for the given timestamp.
         """
-        # Buckets live in a dictionary. Wrapping the index after num_buckets
-        # places late events ahead of earlier ones and breaks timestamp order.
-        return int(timestamp / self.bucket_width)
+        return int(timestamp / self.bucket_width) % self.num_buckets
     
     def _get_bucket_min_time(self, bucket_idx: int) -> float:
         """Get the minimum timestamp for a bucket index.

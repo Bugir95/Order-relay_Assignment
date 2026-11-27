@@ -33,9 +33,10 @@ HTTP ACK latency separately from order-to-notification latency.
 ```mermaid
 classDiagram
     BkSysCoEventLoop <|-- AsyncDES
-    BkSysCoLogicalProcess <|-- SourceLP
-    BkSysCoLogicalProcess <|-- QueueStationLP
-    BkSysCoLogicalProcess <|-- SinkLP
+    BkSysCoLogicalProcess <|-- CoroutineLP
+    CoroutineLP <|-- SourceLP
+    CoroutineLP <|-- QueueStationLP
+    CoroutineLP <|-- SinkLP
     OrderRelayConfig *-- StationConfig
     MetricsCollector *-- StationStats
     QueueStationLP --> StationConfig
@@ -70,11 +71,12 @@ classDiagram
 ```
 
 Both dispatchers execute the same LPs. The sequential path uses the lecturer's
-`SequentialEventDispatcher`. The async path uses `AsyncDES`, a subclass of
+`SequentialEventDispatcher` through the team's adapter. The async path uses `AsyncDES`, a subclass of
 `BkSysCoEventLoop`, with one asyncio task per LP. A sender enqueues a
 timestamped event and continues. On delivery the receiver buffers the event
 and the scheduler resolves its Future. The receiver processes matching
 events in buffer order, including simultaneous arrivals and completions.
+The inbox and timestamp queue adapters are in `orderrelay/simulation/`.
 Service completions and retry deadlines use virtual time. When no event is
 left within the horizon, the scheduler cancels waiting LP tasks and the
 adapter finalizes station statistics at the horizon. LP failures propagate

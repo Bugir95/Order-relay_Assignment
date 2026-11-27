@@ -1,0 +1,210 @@
+{
+  "trace": "mechanisms_cpu.csv",
+  "trace_sha256": "5e3ba23fffdcbf86cb7fd7101834293fa392102051800805b4382c7deecdfb38",
+  "visits": 808,
+  "host": "Windows-11-10.0.26300-SP0",
+  "batch": 16,
+  "kernel_workers": 4,
+  "loom_carrier_parallelism": 4,
+  "spring_core_sha256": "efebed60992aef00bfb88871e8ea590428425aa42d4cdbedcb88ca3e47cf05b0",
+  "warmups": 2,
+  "repeats": 5,
+  "mechanisms": [
+    {
+      "mechanism": "asyncio",
+      "version": "3.13.11 experimental free-threading build (tags/v3.13.11:6278944, Dec  5 2025, 16:32:12) [MSC v.1944 64 bit (AMD64)]",
+      "gil_enabled": true,
+      "batch": 16,
+      "workers": 1,
+      "warmups": 2,
+      "samples": [
+        {
+          "orders": 159,
+          "acks": 159,
+          "checksum": "3b81b4bf2eb02a84836e7c7888b71f078eb85b5efa118180fcf235475a4a8f7b",
+          "wall_ms": 2269.9797,
+          "orders_per_second": 70.04467925418011,
+          "ack_p95_ms": 226.7078,
+          "completion_p95_ms": 233.3157,
+          "worker_ids_observed": 1
+        },
+        {
+          "orders": 159,
+          "acks": 159,
+          "checksum": "3b81b4bf2eb02a84836e7c7888b71f078eb85b5efa118180fcf235475a4a8f7b",
+          "wall_ms": 2325.7499,
+          "orders_per_second": 68.36504647382765,
+          "ack_p95_ms": 230.1012,
+          "completion_p95_ms": 236.5605,
+          "worker_ids_observed": 1
+        },
+        {
+          "orders": 159,
+          "acks": 159,
+          "checksum": "3b81b4bf2eb02a84836e7c7888b71f078eb85b5efa118180fcf235475a4a8f7b",
+          "wall_ms": 2382.2924,
+          "orders_per_second": 66.74243682261674,
+          "ack_p95_ms": 250.0522,
+          "completion_p95_ms": 255.8894,
+          "worker_ids_observed": 1
+        },
+        {
+          "orders": 159,
+          "acks": 159,
+          "checksum": "3b81b4bf2eb02a84836e7c7888b71f078eb85b5efa118180fcf235475a4a8f7b",
+          "wall_ms": 2280.708,
+          "orders_per_second": 69.71519370300801,
+          "ack_p95_ms": 225.8537,
+          "completion_p95_ms": 229.049,
+          "worker_ids_observed": 1
+        },
+        {
+          "orders": 159,
+          "acks": 159,
+          "checksum": "3b81b4bf2eb02a84836e7c7888b71f078eb85b5efa118180fcf235475a4a8f7b",
+          "wall_ms": 2258.468,
+          "orders_per_second": 70.40170593517375,
+          "ack_p95_ms": 222.6557,
+          "completion_p95_ms": 228.6701,
+          "worker_ids_observed": 1
+        }
+      ],
+      "median": {
+        "wall_ms": 2280.708,
+        "orders_per_second": 69.71519370300801,
+        "ack_p95_ms": 226.7078,
+        "completion_p95_ms": 233.3157
+      }
+    },
+    {
+      "mechanism": "kernel",
+      "version": "3.13.11 experimental free-threading build (tags/v3.13.11:6278944, Dec  5 2025, 16:32:12) [MSC v.1944 64 bit (AMD64)]",
+      "gil_enabled": false,
+      "batch": 16,
+      "workers": 4,
+      "warmups": 2,
+      "samples": [
+        {
+          "orders": 159,
+          "acks": 159,
+          "checksum": "3b81b4bf2eb02a84836e7c7888b71f078eb85b5efa118180fcf235475a4a8f7b",
+          "wall_ms": 5455.5099,
+          "orders_per_second": 29.144846753921204,
+          "ack_p95_ms": 555.5522,
+          "completion_p95_ms": 585.2456,
+          "worker_ids_observed": 4
+        },
+        {
+          "orders": 159,
+          "acks": 159,
+          "checksum": "3b81b4bf2eb02a84836e7c7888b71f078eb85b5efa118180fcf235475a4a8f7b",
+          "wall_ms": 5312.6971,
+          "orders_per_second": 29.928301389514566,
+          "ack_p95_ms": 537.3132,
+          "completion_p95_ms": 583.478,
+          "worker_ids_observed": 4
+        },
+        {
+          "orders": 159,
+          "acks": 159,
+          "checksum": "3b81b4bf2eb02a84836e7c7888b71f078eb85b5efa118180fcf235475a4a8f7b",
+          "wall_ms": 5582.3705,
+          "orders_per_second": 28.482523687741615,
+          "ack_p95_ms": 552.3313,
+          "completion_p95_ms": 613.5712,
+          "worker_ids_observed": 4
+        },
+        {
+          "orders": 159,
+          "acks": 159,
+          "checksum": "3b81b4bf2eb02a84836e7c7888b71f078eb85b5efa118180fcf235475a4a8f7b",
+          "wall_ms": 5372.9446,
+          "orders_per_second": 29.59271160175372,
+          "ack_p95_ms": 528.1246,
+          "completion_p95_ms": 560.4003,
+          "worker_ids_observed": 4
+        },
+        {
+          "orders": 159,
+          "acks": 159,
+          "checksum": "3b81b4bf2eb02a84836e7c7888b71f078eb85b5efa118180fcf235475a4a8f7b",
+          "wall_ms": 5888.4333,
+          "orders_per_second": 27.002088993688695,
+          "ack_p95_ms": 598.9747,
+          "completion_p95_ms": 639.0803,
+          "worker_ids_observed": 4
+        }
+      ],
+      "median": {
+        "wall_ms": 5455.5099,
+        "orders_per_second": 29.144846753921204,
+        "ack_p95_ms": 552.3313,
+        "completion_p95_ms": 585.2456
+      }
+    },
+    {
+      "mechanism": "spring-loom",
+      "version": "21.0.13.1+2-LTS",
+      "batch": 16,
+      "warmups": 2,
+      "samples": [
+        {
+          "orders": 159,
+          "acks": 159,
+          "checksum": "3b81b4bf2eb02a84836e7c7888b71f078eb85b5efa118180fcf235475a4a8f7b",
+          "wall_ms": 2.7999,
+          "orders_per_second": 56787.742419372,
+          "ack_p95_ms": 0.2929,
+          "completion_p95_ms": 0.3033,
+          "worker_ids_observed": 159
+        },
+        {
+          "orders": 159,
+          "acks": 159,
+          "checksum": "3b81b4bf2eb02a84836e7c7888b71f078eb85b5efa118180fcf235475a4a8f7b",
+          "wall_ms": 3.5592,
+          "orders_per_second": 44672.960215779,
+          "ack_p95_ms": 0.4465,
+          "completion_p95_ms": 0.4529,
+          "worker_ids_observed": 159
+        },
+        {
+          "orders": 159,
+          "acks": 159,
+          "checksum": "3b81b4bf2eb02a84836e7c7888b71f078eb85b5efa118180fcf235475a4a8f7b",
+          "wall_ms": 2.6684,
+          "orders_per_second": 59586.268925199,
+          "ack_p95_ms": 0.3722,
+          "completion_p95_ms": 0.3723,
+          "worker_ids_observed": 159
+        },
+        {
+          "orders": 159,
+          "acks": 159,
+          "checksum": "3b81b4bf2eb02a84836e7c7888b71f078eb85b5efa118180fcf235475a4a8f7b",
+          "wall_ms": 2.4077,
+          "orders_per_second": 66038.127673714,
+          "ack_p95_ms": 0.2377,
+          "completion_p95_ms": 0.2436,
+          "worker_ids_observed": 159
+        },
+        {
+          "orders": 159,
+          "acks": 159,
+          "checksum": "3b81b4bf2eb02a84836e7c7888b71f078eb85b5efa118180fcf235475a4a8f7b",
+          "wall_ms": 1.7407,
+          "orders_per_second": 91342.563336589,
+          "ack_p95_ms": 0.1616,
+          "completion_p95_ms": 0.1693,
+          "worker_ids_observed": 159
+        }
+      ],
+      "median": {
+        "wall_ms": 2.6684,
+        "orders_per_second": 59586.268925199,
+        "ack_p95_ms": 0.2929,
+        "completion_p95_ms": 0.3033
+      }
+    }
+  ]
+}

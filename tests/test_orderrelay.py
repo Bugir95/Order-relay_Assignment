@@ -2,12 +2,11 @@
 import random
 import unittest
 
-from bkitevsim.core import BkSysCoLogicalProcess, Event
-from bkitevsim.dispatchers import SequentialEventDispatcher
-from bkitevsim.queues import LadderQueue
+from bkitevsim.core import Event
 from orderrelay.metrics.collector import MetricsCollector
 from orderrelay.models.queueing import QueueSpec, steady_state
-from orderrelay.simulation.engine import AsyncDES
+from orderrelay.simulation.engine import AsyncDES, OrderedLadderQueue, SequentialDES
+from orderrelay.simulation.inbox import CoroutineLP
 from orderrelay.system.application import run_orderrelay, run_orderrelay_sequential
 from orderrelay.system.config import OrderRelayConfig, StationConfig
 from orderrelay.system.lps import QueueStationLP, SinkLP
@@ -21,7 +20,7 @@ class FixedService:
 
 class QueueChecks(unittest.TestCase):
     def test_event_order_across_old_bucket_boundary(self):
-        queue = LadderQueue()
+        queue = OrderedLadderQueue()
         queue.push(Event(1024.1, 0, 1, "LATE"))
         queue.push(Event(1.1, 0, 1, "EARLY"))
         self.assertEqual(queue.pop().event_type, "EARLY")
@@ -60,7 +59,7 @@ class QueueChecks(unittest.TestCase):
                 station = QueueStationLP(6, "X", StationConfig("test", spec.model,
                     spec.service_rate, spec.servers, spec.capacity), 7, config,
                     random.Random(789), metrics)
-                dispatcher = SequentialEventDispatcher(end_time=horizon)
+                dispatcher = SequentialDES(end_time=horizon)
                 dispatcher.register_lp(station)
                 dispatcher.register_lp(SinkLP(7, metrics))
                 arrivals = random.Random(123)
@@ -116,15 +115,13 @@ class QueueChecks(unittest.TestCase):
             scenario.build_config(seed=1)
 
 
-class RecordingLP(BkSysCoLogicalProcess):
+class RecordingLP(CoroutineLP):
     def __init__(self, seen):
         super().__init__(7)
         self.seen = seen
 
-    async def coroutine_run(self):
-        while True:
-            event = await self.wait_for_multiple(["ACK", "FINISHED"])
-            self.seen.append((event.event_type, event.payload))
+    def _process_event(self, event):
+        self.seen.append((event.event_type, event.payload))
 
 
 class AsyncChecks(unittest.IsolatedAsyncioTestCase):
@@ -140,7 +137,8 @@ class AsyncChecks(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(seen, expected)
         self.assertEqual(result["events_processed"], 4)
         self.assertEqual(result["virtual_time"], 1.0)
-        self.assertFalse(any(engine._event_waiters.values()))
+        self.assertIsNone(engine.lps[7]._ready)
+        self.assertTrue(engine._lp_coroutines[7].cancelled())
 
     async def test_async_matches_reference_including_end_of_run_areas(self):
         for horizon in (1.0, 1100.0):
@@ -158,8 +156,7 @@ class AsyncChecks(unittest.IsolatedAsyncioTestCase):
 
     async def test_coroutine_failure_prevents_a_partial_result(self):
         class FailingLP(RecordingLP):
-            async def coroutine_run(self):
-                await self.wait_for_multiple(["ACK"])
+            def _process_event(self, event):
                 raise ValueError("test failure")
 
         engine = AsyncDES(2.0)

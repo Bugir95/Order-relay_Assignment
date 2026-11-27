@@ -69,8 +69,10 @@ configured horizon. The sequential dispatcher calls the same LP handlers
 directly and serves as a reference for simulation metrics. Both use the same
 station-specific random streams. The async scheduler runs cooperatively on
 one thread.
-A wall-time comparison needs repeated controlled runs and careful interpretation;
-one-off timings are not evidence of a performance advantage.
+The sequential dispatcher is a verification reference. The
+[three-mechanism experiment](MECHANISM_EVALUATION.md) compares asyncio,
+free-threaded CPython kernel threads and Spring's Loom virtual threads on a
+shared OrderRelay workload trace.
 
 ## Raw experiment runner
 

@@ -1,9 +1,9 @@
 """OrderRelay six-station queueing network on the supplied BkSys framework."""
 from __future__ import annotations
-import asyncio
 import random
-from bkitevsim.dispatchers import SequentialEventDispatcher
-from orderrelay.simulation.engine import AsyncDES
+from collections.abc import Callable
+from bkitevsim.core import Event
+from orderrelay.simulation.engine import AsyncDES, SequentialDES
 from orderrelay.system.config import OrderRelayConfig
 from orderrelay.system.lps import SourceLP, QueueStationLP, SinkLP, STATION_IDS, SINK
 from orderrelay.metrics.collector import MetricsCollector
@@ -53,12 +53,16 @@ async def run_orderrelay(config: OrderRelayConfig | None = None) -> dict:
     return _make_result(config, metrics, runtime)
 
 
-def run_orderrelay_sequential(config: OrderRelayConfig | None = None) -> dict:
+def run_orderrelay_sequential(
+    config: OrderRelayConfig | None = None,
+    *,
+    on_scheduled: Callable[[Event], None] | None = None,
+) -> dict:
     """Run the same OrderRelay LPs using BkSys SequentialEventDispatcher."""
     config = config or OrderRelayConfig()
     config.validate()
     metrics = MetricsCollector()
-    dispatcher = SequentialEventDispatcher(end_time=config.end_time)
+    dispatcher = SequentialDES(end_time=config.end_time, on_scheduled=on_scheduled)
     for lp in _build_lps(config, metrics):
         dispatcher.register_lp(lp)
     runtime = dispatcher.run()

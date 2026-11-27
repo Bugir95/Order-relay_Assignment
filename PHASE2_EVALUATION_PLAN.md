@@ -1,5 +1,9 @@
 # OrderRelay: kế hoạch kiểm chứng và đánh giá Phase 2
 
+Kế hoạch này dành cho phần mô hình hàng đợi. Phép so sánh asyncio,
+kernel thread và virtual thread nằm trong
+[tài liệu đánh giá ba cơ chế](MECHANISM_EVALUATION.md).
+
 Tài liệu này dùng cùng mã nguồn trong repo. Nó tách **giả định thiết kế**,
 **giá trị lý thuyết của hàng đợi độc lập** và **số liệu mô phỏng đã chạy**.
 Không dùng một loại làm bằng chứng cho loại khác.
