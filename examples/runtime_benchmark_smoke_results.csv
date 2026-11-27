@@ -1,0 +1,10 @@
+load_level,arrival_rate,replication,seed,status,error,mechanism,requests_submitted,requests_completed,requests_dropped,throughput_rps,mean_response_time_s,median_response_time_s,p95_response_time_s,cpu_time_s,cpu_utilization_one_core_pct,peak_traced_python_memory_bytes,heap_used_bytes_end,wall_time_s,time_scale,gil_enabled,worker_threads,available_processors,virtual_thread_per_request
+low,1.5,1,1000,completed,,python_asyncio,6,6,0,335.2886248309017,0.010973794499989253,0.010491778499954307,0.014769299999898067,0.0028652430000000173,16.01138975460622,14232,,0.01789502999997694,0.001,True,,,
+low,1.5,1,1000,skipped_or_failed,Mechanism 2 requires a Python 3.13+ free-threaded build (Py_GIL_DISABLED=1).,python_free_threaded,,,,,,,,,,,,,,,,,
+low,1.5,1,1000,completed,,java21_virtual_threads,6,6,0,232.314029715,0.007182088,0.007001113,0.012050316,0.03,116.157015,,3029776,0.02582711,0.001,,,2,True
+normal,3.0,1,1000,completed,,python_asyncio,13,12,1,371.65396451525476,0.01671570961539496,0.015368636999937735,0.02410740799996347,0.0043598789999999,13.503052626306394,25416,,0.032288098999970316,0.001,True,,,
+normal,3.0,1,1000,skipped_or_failed,Mechanism 2 requires a Python 3.13+ free-threaded build (Py_GIL_DISABLED=1).,python_free_threaded,,,,,,,,,,,,,,,,,
+normal,3.0,1,1000,completed,,java21_virtual_threads,13,13,0,403.974399583,0.011057655,0.010566513,0.018025643,0.05,155.374769,,3029840,0.032180257,0.001,,,2,True
+high,4.5,1,1000,completed,,python_asyncio,18,16,2,565.8539400830008,0.01449099094444111,0.014398727000013878,0.024999534000016865,0.005938578999999944,21.002302035275843,29112,,0.028275848000021142,0.001,True,,,
+high,4.5,1,1000,skipped_or_failed,Mechanism 2 requires a Python 3.13+ free-threaded build (Py_GIL_DISABLED=1).,python_free_threaded,,,,,,,,,,,,,,,,,
+high,4.5,1,1000,completed,,java21_virtual_threads,18,17,1,564.014501277,0.01051567,0.010686116,0.017816391,0.05,165.886618,,3030328,0.030141069,0.001,,,2,True

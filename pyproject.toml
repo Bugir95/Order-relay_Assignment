@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "orderrelay-spe"
+version = "0.1.0"
+description = "OrderRelay DES application built on the lecturer-provided BkSys framework"
+requires-python = ">=3.11"
+dependencies = []
+
+[tool.setuptools.packages.find]
+include = ["bkitevsim*", "orderrelay*"]
+
+[project.scripts]
+orderrelay-runtime = "orderrelay.runtime_benchmark.run:main"
+orderrelay-workload = "orderrelay.runtime_benchmark.workload:main"
