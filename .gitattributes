@@ -1,0 +1,2 @@
+# The replay report records SHA-256 of the exact CSV bytes.
+results/mechanisms_*.csv text eol=lf

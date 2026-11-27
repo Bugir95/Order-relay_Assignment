@@ -72,7 +72,7 @@ def steady_state(spec: QueueSpec) -> QueueMetrics:
             pw = tail * p0
             Lq = pw * rho / (1.0 - rho)
             L = Lq + a
-        W = L / lam if lam else 0.0
+        W = L / lam if lam else 1.0 / mu
         Wq = Lq / lam if lam else 0.0
         return QueueMetrics(rho, 0.0, L, Lq, W, Wq)
 
@@ -88,7 +88,7 @@ def steady_state(spec: QueueSpec) -> QueueMetrics:
         carried = lam * (1.0 - block)
         L = sum(i * p for i, p in enumerate(probs))
         return QueueMetrics(L / n if n else 0.0, block, L, 0.0,
-                            L / carried if carried else 0.0, 0.0)
+                            L / carried if carried else 1.0 / mu, 0.0)
 
     # Finite-capacity M/M/1/K or M/M/c/K birth-death chain.
     a = lam / mu
@@ -107,7 +107,7 @@ def steady_state(spec: QueueSpec) -> QueueMetrics:
     Lq = sum(max(0, i - c) * p for i, p in enumerate(probs))
     busy = sum(min(i, c) * p for i, p in enumerate(probs))
     carried = lam * (1.0 - block)
-    W = L / carried if carried else 0.0
+    W = L / carried if carried else 1.0 / mu
     Wq = Lq / carried if carried else 0.0
     return QueueMetrics(busy / c, block, L, Lq, W, Wq)
 

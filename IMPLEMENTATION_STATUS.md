@@ -38,3 +38,20 @@ The included `examples/runtime_benchmark_smoke_results.csv` contains actual shor
 4. Python traced allocations and Java heap-used-at-end are different memory measures; do not compare them as equivalent peak-memory metrics.
 5. Small smoke runs can show different finite-capacity drop outcomes across runtimes because wall-clock scheduling and timer precision affect contention. The offered arrival timestamps and per-request service demands are still identical.
 6. No full experiment, confidence intervals, warm-up analysis, significance testing, validation against analytical steady-state results, or performance conclusions have been produced.
+
+## Local review on the 3_mechanism branch
+
+The current local edits start from 883adc7. They correct process isolation
+for Python GIL modes, arrival dispatch before the kernel pool, scheduled
+arrival latency, percentile calculation and baseline sidecar validation.
+The DES uses application-side adapters and retains the supplied bkitevsim
+files. Repeated metrics and queue accounting are covered by regression tests.
+
+A Windows smoke matrix ran all three mechanisms at low, normal and high
+load with duration 10, seed 1000 and time_scale 0.01. The nine records are
+in build/local_review_smoke.csv. They exercise actual GIL-disabled Python
+3.13.11t and Java 21.0.13.1. This short matrix checks execution and counts.
+It does not establish a performance ranking or complete the full study.
+Python tracemalloc is enabled during these runs and contributes runtime
+overhead. Future benchmark conclusions must account for this instrumentation
+and the different Java memory metric.

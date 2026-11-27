@@ -4,9 +4,26 @@ import unittest
 from pathlib import Path
 
 from orderrelay.runtime_benchmark.workload import generate_trace, load_trace, STATIONS
-from orderrelay.runtime_benchmark.python_runners import run_asyncio
+from orderrelay.runtime_benchmark.python_runners import run_asyncio, _percentile
 
 class SharedWorkloadTests(unittest.TestCase):
+    def test_percentile_uses_nearest_rank(self):
+        self.assertEqual(_percentile(list(range(1, 21)), .95), 19)
+
+    def test_changed_sidecar_is_rejected(self):
+        with tempfile.TemporaryDirectory() as td:
+            trace = Path(td) / "trace.csv"
+            generate_trace(trace, 1.5, 2, 9)
+            sidecar = Path(str(trace) + ".stations.csv")
+            sidecar.write_text(sidecar.read_text().replace("S4,1.0,3,3", "S4,1.0,4,4"))
+            with self.assertRaisesRegex(ValueError, "sidecar"):
+                load_trace(trace)
+
+    def test_nonfinite_workload_is_rejected(self):
+        with tempfile.TemporaryDirectory() as td:
+            with self.assertRaises(ValueError):
+                generate_trace(Path(td) / "trace.csv", float("inf"), 10, 1)
+
     def test_trace_is_reproducible_and_has_all_station_demands(self):
         with tempfile.TemporaryDirectory() as td:
             a, b = Path(td)/"a.csv", Path(td)/"b.csv"

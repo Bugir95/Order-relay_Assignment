@@ -34,8 +34,22 @@ class OrderRelayConfig:
             raise ValueError("shipper_reject_probability must be in [0, 1]")
         if self.retry_backoff < 0:
             raise ValueError("retry_backoff cannot be negative")
+        if self.payment_max_retries < 0 or self.shipper_max_retries < 0:
+            raise ValueError("retry counts cannot be negative")
+        expected = {f"S{i}": model for i, model in enumerate(
+            ("M/M/c", "M/M/inf", "M/M/1", "M/M/n/n", "M/M/c/K", "M/M/1/K"), 1)}
+        if set(self.stations) != set(expected):
+            raise ValueError("OrderRelay requires exactly stations S1 through S6")
         for key, s in self.stations.items():
             if s.service_rate <= 0 or s.servers < 1:
                 raise ValueError(f"Invalid station config for {key}")
+            if s.model != expected[key]:
+                raise ValueError(f"{key} must use {expected[key]}")
             if s.model in {"M/M/1/K", "M/M/c/K", "M/M/n/n"} and s.capacity is None:
                 raise ValueError(f"{key} requires capacity")
+            if s.capacity is not None and s.capacity < s.servers:
+                raise ValueError(f"{key} capacity must include all servers")
+            if s.model == "M/M/n/n" and s.capacity != s.servers:
+                raise ValueError("S4 has no waiting room: capacity must equal servers")
+            if s.model == "M/M/1/K" and s.servers != 1:
+                raise ValueError("S6 has exactly one server")

@@ -3,6 +3,7 @@ from __future__ import annotations
 import argparse
 import csv
 import random
+import math
 from pathlib import Path
 
 STATIONS = (
@@ -19,7 +20,7 @@ RETRY_BACKOFF = 0.1
 
 def generate_trace(path: str | Path, arrival_rate: float, duration: float, seed: int) -> int:
     """Generate Poisson arrivals and per-station exponential service demands."""
-    if arrival_rate <= 0 or duration <= 0:
+    if not math.isfinite(arrival_rate) or not math.isfinite(duration) or arrival_rate <= 0 or duration <= 0:
         raise ValueError("arrival_rate and duration must be positive")
     rng = random.Random(seed)
     path = Path(path)
@@ -51,11 +52,36 @@ def generate_trace(path: str | Path, arrival_rate: float, duration: float, seed:
 def load_trace(path: str | Path) -> list[dict]:
     with Path(path).open(newline="", encoding="utf-8") as f:
         rows = list(csv.DictReader(f))
+    previous_time = -1.0
+    seen_ids = set()
     for row in rows:
         row["request_id"] = int(row["request_id"])
         row["arrival_time"] = float(row["arrival_time"])
         for name, *_ in STATIONS:
             row[f"{name}_service"] = float(row[f"{name}_service"])
+        values = [row["arrival_time"]] + [row[f"{name}_service"] for name, *_ in STATIONS]
+        if any(not math.isfinite(value) or value < 0 for value in values):
+            raise ValueError("trace times must be finite and nonnegative")
+        if row["request_id"] < 1 or row["request_id"] in seen_ids:
+            raise ValueError("request IDs must be positive and unique")
+        if row["arrival_time"] < previous_time:
+            raise ValueError("arrival timestamps must be ordered")
+        seen_ids.add(row["request_id"])
+        previous_time = row["arrival_time"]
+    # Both implementations use the fixed OrderRelay baseline in this version.
+    # Reject a changed sidecar instead of silently measuring different systems.
+    with Path(str(path) + ".stations.csv").open(newline="", encoding="utf-8") as stream:
+        stations = list(csv.DictReader(stream))
+    expected = [
+        {"station": name, "service_rate": str(rate),
+         "servers": "" if servers is None else str(servers),
+         "capacity": "" if capacity is None else str(capacity),
+         "payment_max_retries": str(PAYMENT_MAX_RETRIES),
+         "retry_backoff": str(RETRY_BACKOFF)}
+        for name, rate, servers, capacity in STATIONS
+    ]
+    if stations != expected:
+        raise ValueError("station sidecar differs from the supported baseline")
     return rows
 
 def main():

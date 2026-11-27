@@ -27,7 +27,7 @@ public class VirtualThreadBenchmark {
     static double percentile(List<Double> xs,double q){
         if(xs.isEmpty())return 0;
         double[] a=xs.stream().mapToDouble(Double::doubleValue).sorted().toArray();
-        return a[Math.min(a.length-1,(int)Math.ceil((a.length-1)*q))];
+        return a[Math.min(a.length-1,Math.max(0,(int)Math.ceil(a.length*q)-1))];
     }
     static void sleepScaled(double seconds,double scale) throws InterruptedException {
         long nanos=(long)(seconds*scale*1_000_000_000L);
@@ -36,6 +36,7 @@ public class VirtualThreadBenchmark {
     public static void main(String[] args) throws Exception {
         if(args.length<2){System.err.println("Usage: java ... VirtualThreadBenchmark trace.csv time_scale");System.exit(2);}
         Path trace=Path.of(args[0]); double scale=Double.parseDouble(args[1]);
+        if (!Double.isFinite(scale) || scale <= 0) throw new IllegalArgumentException("scale must be finite and positive");
         int availableProcessors=Runtime.getRuntime().availableProcessors();
         Path stationConfig=Path.of(trace.toString()+".stations.csv");
         List<Station> stationList=new ArrayList<>();
@@ -77,7 +78,7 @@ public class VirtualThreadBenchmark {
                 long arrivalDeadline=start+(long)(r.arrival*scale*1_000_000_000L);
                 long arrivalDelay=arrivalDeadline-System.nanoTime();
                 if(arrivalDelay>0)TimeUnit.NANOSECONDS.sleep(arrivalDelay);
-                long requestStart=System.nanoTime();
+                long requestStart=arrivalDeadline;
                 int i=0,paymentRetries=0; boolean cancelled=false;
                 while(i<6){
                     Station s=stations[i];

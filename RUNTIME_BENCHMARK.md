@@ -33,6 +33,28 @@ The benchmark converts virtual arrival offsets, service demands, and retry backo
 
 Consequently, this benchmark compares concurrency orchestration for an I/O-bound workload. It does **not** establish which runtime is fastest for CPU-bound computation, nor does it turn DES virtual time into runtime performance. Change the time scale only consistently across mechanisms and report it with results.
 
+## Local review corrections
+
+The experiment launches each Python mechanism in a fresh process. Use
+`--python-async` and `--python-free` to choose interpreters explicitly.
+The asyncio process starts with the GIL enabled and mechanism 2 with the
+GIL disabled. A failed required mechanism produces a nonzero exit status
+after saving the available CSV records.
+
+The kernel-thread producer paces arrivals before submitting work to the
+pool. Response latency starts at the scheduled arrival deadline and includes
+pool queueing and scheduler lateness. Report the worker count with the
+results. Python validates the shared station sidecar against the supported
+baseline so a changed sidecar cannot silently diverge from Java.
+
+Java source and trace are copied to the build folder for execution using
+relative filenames, supporting Windows paths containing Vietnamese text.
+Override `--java` and `--javac` with executable paths when needed.
+
+For the DES, application adapters in `orderrelay/simulation/` provide FIFO
+coroutine delivery, absolute timestamp buckets and end-of-run statistics.
+The supplied `bkitevsim/` files match `origin/main`.
+
 ## Windows prerequisites
 
 ### Python asyncio
@@ -112,3 +134,14 @@ The CSV includes submitted, completed and dropped requests; throughput; mean, me
 The runtime CSV contains actual measurements only for mechanisms that were executed. A skipped/failed row includes its reason and must not be interpreted as a zero-performance result. The free-threaded runner requires a real GIL-disabled interpreter; ordinary CPython is not an acceptable substitute.
 
 This benchmark does not replace the original DES, its analytical queueing models, or the team's verification/validation work. It does not automatically produce confidence intervals, warm-up removal, statistical significance tests, or experimental conclusions.
+
+## Review command with explicit runtimes
+
+```powershell
+python -m orderrelay.runtime_benchmark.run --duration 10 --replications 1 --time-scale 0.01 --python-async <python3.13t.exe> --python-free <python3.13t.exe> --java <java.exe> --javac <javac.exe> --output build/local_review_smoke.csv
+```
+
+Use the same free-threaded Python executable for both Python mechanisms
+to keep the interpreter build fixed while toggling its GIL mode.
+The checked-in examples were produced before these local corrections.
+Use the new output file to review the current code.

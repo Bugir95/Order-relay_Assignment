@@ -3,6 +3,7 @@ from __future__ import annotations
 import asyncio
 import concurrent.futures
 import os
+import math
 import statistics
 import sys
 import sysconfig
@@ -51,7 +52,7 @@ def verify_free_threaded() -> None:
 def _percentile(values: list[float], q: float) -> float:
     if not values: return 0.0
     ordered = sorted(values)
-    return ordered[min(len(ordered)-1, max(0, int((len(ordered)-1)*q + 0.999999)))]
+    return ordered[max(0, math.ceil(len(ordered) * q) - 1)]
 
 def _base_result(mechanism, rows, latencies, completed, dropped, start, cpu_start, peak_bytes):
     wall = time.perf_counter()-start
@@ -71,6 +72,8 @@ def _base_result(mechanism, rows, latencies, completed, dropped, start, cpu_star
     }
 
 async def run_asyncio(trace_path, time_scale=0.001):
+    if not math.isfinite(time_scale) or time_scale <= 0:
+        raise ValueError('time_scale must be finite and positive')
     rows=load_trace(trace_path)
     sem={n: asyncio.Semaphore(servers) if servers else None for n,_,servers,_ in STATIONS}
     locks={n: asyncio.Lock() for n,_,_,_ in STATIONS}
@@ -84,7 +87,7 @@ async def run_asyncio(trace_path, time_scale=0.001):
         arrival_delay = arrival_deadline - time.perf_counter()
         if arrival_delay > 0:
             await asyncio.sleep(arrival_delay)
-        request_start=time.perf_counter()
+        request_start=arrival_deadline
         index=0
         payment_retries=0
         cancelled=False
@@ -129,7 +132,11 @@ async def run_asyncio(trace_path, time_scale=0.001):
 def run_free_threaded(trace_path, time_scale=0.001, workers=None):
     verify_free_threaded()
     rows=load_trace(trace_path)
-    workers=workers or (os.cpu_count() or 4)
+    if not math.isfinite(time_scale) or time_scale <= 0:
+        raise ValueError("time_scale must be finite and positive")
+    workers = (os.cpu_count() or 4) if workers is None else workers
+    if workers < 2:
+        raise ValueError("free-threaded mode requires at least two workers")
     sem={n: FairSemaphore(servers) if servers else None for n,_,servers,_ in STATIONS}
     locks={n: threading.Lock() for n,_,_,_ in STATIONS}
     in_system={n:0 for n,_,_,_ in STATIONS}
@@ -139,10 +146,7 @@ def run_free_threaded(trace_path, time_scale=0.001, workers=None):
     start=time.perf_counter(); cpu_start=time.process_time()
     def request(row):
         nonlocal dropped,completed
-        target=start+row["arrival_time"]*time_scale
-        delay=target-time.perf_counter()
-        if delay>0: time.sleep(delay) # scaled Poisson arrival schedule
-        request_start=time.perf_counter()
+        request_start=start+row["arrival_time"]*time_scale
         index=0
         payment_retries=0
         cancelled=False
@@ -176,7 +180,16 @@ def run_free_threaded(trace_path, time_scale=0.001, workers=None):
             else: completed+=1
             latencies.append(time.perf_counter()-request_start)
     with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as pool:
-        list(pool.map(request,rows))
+        # The producer owns arrival pacing; sleeping requests do not occupy workers.
+        pending = []
+        for row in rows:
+            delay = start + row["arrival_time"] * time_scale - time.perf_counter()
+            if delay > 0:
+                time.sleep(delay)
+            pending.append(pool.submit(request, row))
+        for task in pending:
+            task.result()
+    verify_free_threaded()
     _,peak=tracemalloc.get_traced_memory(); tracemalloc.stop()
     result=_base_result("python_free_threaded",rows,latencies,completed,dropped,start,cpu_start,peak)
     result["time_scale"]=time_scale
