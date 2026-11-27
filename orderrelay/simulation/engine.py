@@ -18,7 +18,6 @@ class AsyncDES(BkSysCoEventLoop):
     def __init__(self, end_time: float, bucket_width: float = 1.0):
         super().__init__(end_time=end_time, bucket_width=bucket_width)
         self.lps: dict[int, BkSysCoLogicalProcess] = {}
-        self._started_at: float | None = None
 
     @property
     def now(self) -> float:
@@ -34,12 +33,13 @@ class AsyncDES(BkSysCoEventLoop):
 
     async def run_async(self) -> dict[str, Any]:
         """Run the native BkSys coroutine scheduler inside the caller's loop."""
-        self._started_at = time.perf_counter()
+        started_at = time.perf_counter()
         stats = await self._run_async()
-        wall_time = time.perf_counter() - self._started_at
-        stats = dict(stats)
-        stats["events_processed"] = self.stats["events_processed"]
-        stats["virtual_time"] = self.current_time
-        stats["wall_time"] = wall_time
-        stats["logical_processes"] = len(self.lps)
-        return stats
+        for lp in self.lps.values():
+            lp.finalize()
+        return {
+            "events_processed": stats["events_processed"],
+            "virtual_time": self.current_time,
+            "wall_time": time.perf_counter() - started_at,
+            "logical_processes": len(self.lps),
+        }

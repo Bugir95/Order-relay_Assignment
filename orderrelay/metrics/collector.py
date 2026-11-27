@@ -31,6 +31,8 @@ class StationStats:
             "mean_queue_length": self.queue_area / duration if duration > 0 else 0.0,
             "mean_wait": self.wait_sum / self.completed if self.completed else 0.0,
             "mean_sojourn": self.sojourn_sum / self.completed if self.completed else 0.0,
+            "at_end_in_service": self.busy_servers,
+            "at_end_waiting": self.queue_length,
         }
 
 @dataclass
@@ -39,6 +41,9 @@ class MetricsCollector:
     orders_created: int = 0
     orders_payment_rejected: int = 0
     orders_shipper_rejected: int = 0
+    orders_shipper_capacity_cancelled: int = 0
+    orders_shipper_retries_exhausted: int = 0
+    orders_assigned: int = 0
     orders_cancelled: int = 0
     notifications_dropped: int = 0
     http_response_sum: float = 0.0
@@ -51,11 +56,16 @@ class MetricsCollector:
             "duration": duration,
             "orders_created": self.orders_created,
             "orders_cancelled": self.orders_cancelled,
+            "orders_assigned": self.orders_assigned,
+            "orders_pending_at_end": self.orders_created - self.orders_assigned - self.orders_cancelled,
             "order_cancellation_rate": self.orders_cancelled / self.orders_created if self.orders_created else 0.0,
             "payment_final_rejection_rate": self.orders_payment_rejected / self.orders_created if self.orders_created else 0.0,
             "orders_payment_rejected": self.orders_payment_rejected,
             "orders_shipper_rejected": self.orders_shipper_rejected,
+            "orders_shipper_capacity_cancelled": self.orders_shipper_capacity_cancelled,
+            "orders_shipper_retries_exhausted": self.orders_shipper_retries_exhausted,
             "notifications_dropped": self.notifications_dropped,
+            "http_responses": self.http_responses,
             "mean_http_response_time": self.http_response_sum / self.http_responses if self.http_responses else 0.0,
             "mean_notification_delivery_time": self.notification_delivery_sum / self.notifications_delivered if self.notifications_delivered else 0.0,
             "notifications_delivered": self.notifications_delivered,

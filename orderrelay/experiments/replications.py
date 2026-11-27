@@ -27,3 +27,15 @@ async def run_paired_scenarios(scenarios: list[Scenario], seeds: list[int],
     for scenario in scenarios:
         output.extend(await run_replications(scenario, seeds, end_time, dispatcher))
     return output
+
+
+def run_paired_scenarios_sequential(scenarios: list[Scenario], seeds: list[int],
+                                    end_time: float = 1000.0) -> list[dict]:
+    """Run the reference dispatcher without creating an asyncio event loop."""
+    output = []
+    for scenario in scenarios:
+        for seed in seeds:
+            result = run_orderrelay_sequential(scenario.build_config(seed, end_time))
+            output.append({"scenario": scenario.name, "seed": seed,
+                           "dispatcher": "sequential", "result": result})
+    return output

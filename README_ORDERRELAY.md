@@ -15,13 +15,14 @@ python -m orderrelay --arrival-rate 3 --end-time 1000 --seed 2026 --output run.j
 
 ## Implemented coding scope
 
-- Six named Kendall queue models and steady-state analytical formulas.
+- Six named Kendall queue models and steady-state analytical formulas for isolated queues.
 - A timestamp-ordered DES engine using the provided BkSys `Event` and `BkSysLogicalProcess` abstractions.
-- Asynchronous event-handler coordination with `asyncio.gather` for events sharing a virtual timestamp.
+- One asyncio task per LP. Delivery buffers the event and resolves a Future to wake
+  the waiting LP. Each LP processes its matching events in delivery order.
 - Virtual time advances from event timestamps; service time is represented by scheduled completion events, never wall-clock sleeps.
 - OrderRelay pipeline S1-S6, including finite capacity, FIFO waiting, payment retry, shipper rejection/retry, cancellation, notification loss, and HTTP ACK at S3.
-- Raw counters and time-integrated utilization/queue-length metrics.
-- Scenario definitions and raw replication runners with reproducible seeds.
+- Raw counters, end-of-run occupancy, and time-integrated utilization/queue-length metrics.
+- Scenario definitions, raw replication runners, and a ten-seed statistical summary.
 
 ## Design assumptions that require team confirmation
 
@@ -33,13 +34,23 @@ python -m orderrelay --arrival-rate 3 --end-time 1000 --seed 2026 --output run.j
 6. The draft says S6 drop is a dropped notification, not a cancelled order.
 7. The S5 rejection probability is an explicit configuration parameter and defaults to zero because the design does not provide a value.
 
-## Deliberately not included
+## Evaluation status
 
-The implementation does not run the team's verification/validation plan, choose warm-up cutoffs, calculate confidence intervals, analyze experiment outcomes, create charts, or write conclusions. Those are team-owned deliverables. The scenario and replication helpers only make raw runs reproducible.
+Run `python -m unittest discover -s tests -v` for queue, ordering, accounting,
+repeatability, async/sequential parity, and isolated-queue analytical checks.
+The files in `results/` include an asyncio baseline and exploratory sweeps
+using the sequential reference. The summary tool calculates
+sample statistics and 95% Student-t intervals for ten seeds; it does not
+decide whether an assumption is realistic or a configuration is acceptable.
+The warm-up cutoff, final run length, validation evidence, interpretation and
+report conclusions still require the team. See `PHASE2_EVALUATION_PLAN.md`.
 
 ## Result integrity
 
-JSON output is produced only by executing the simulator. No expected results or synthetic observations are embedded as experimental findings. Analytical formulas are separate from simulated measurements and must be labelled as analytical if used in the report.
+JSON output is produced only by executing the simulator. Analytical formulas
+are separate from simulated measurements. `orders_cancelled`, S4/S5 attempt
+blocking, and S6 notification loss have different denominators. The simulation
+does not model food delivery time.
 
 ## Dispatcher comparison
 
@@ -50,22 +61,29 @@ python -m orderrelay --dispatcher async --seed 123 --end-time 1000
 python -m orderrelay --dispatcher sequential --seed 123 --end-time 1000
 ```
 
-The async path subclasses and reuses `BkSysCoEventLoop`, uses its
-`PriorityQueue`/`LadderQueue`, and dispatches equal-virtual-time event batches
-through asyncio coroutines. The sequential path uses the supplied
-`SequentialEventDispatcher`. Both use the same OrderRelay LP logic and
-station-specific random streams. The async implementation is cooperative and
-single-threaded: it demonstrates asyncio task scheduling, not CPU parallelism.
+The async path subclasses `BkSysCoEventLoop` and uses its timestamp priority
+queue. A sender schedules an event and continues its work. The receiver's task
+resumes when delivery resolves its Future. The scheduler cancels the idle LP
+tasks at the end and the adapter closes each station's time integrals at the
+configured horizon. The sequential dispatcher calls the same LP handlers
+directly and serves as a reference for simulation metrics. Both use the same
+station-specific random streams. The async scheduler runs cooperatively on
+one thread.
 A wall-time comparison needs repeated controlled runs and careful interpretation;
 one-off timings are not evidence of a performance advantage.
 
 ## Raw experiment runner
 
 ```bash
-python -m orderrelay.experiments.run --design screening --dispatcher async --replications 10
-python -m orderrelay.experiments.run --design fine --dispatcher async --replications 10
+python -m orderrelay.experiments.run --design baseline --dispatcher async --replications 10 --output results/baseline_raw.json
+python -m orderrelay.experiments.run --design screening --dispatcher async --replications 10 --output results/screening_raw.json
+python -m orderrelay.experiments.summarize results/screening_raw.json --output results/screening_summary.csv
 ```
 
-Use `--dispatcher sequential` for the reference path. The runner writes raw JSON
-records with scenario names and seeds. It does not calculate confidence
-intervals, discard warm-up, aggregate findings, or generate figures.
+The runner uses the async dispatcher by default and writes JSON with the
+configuration and seed of each run. Use
+`--dispatcher sequential` to reproduce a configuration with the reference
+dispatcher. The summary requires ten unique seeds. Both tools work with
+regular JSON or gzip-compressed JSON. The observation window starts at
+virtual time zero. See [the recorded runs](results/README.md) for the exact
+commands and interpretation limits.

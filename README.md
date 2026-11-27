@@ -81,7 +81,10 @@ This project is licensed under the terms specified in [LICENSE](LICENSE) - educa
 ## OrderRelay assignment implementation
 
 The OrderRelay coding extension is documented in [README_ORDERRELAY.md](README_ORDERRELAY.md).
-Run a single simulation with `python -m orderrelay` or generate raw paired
-replication records with `python -m orderrelay.experiments.run`. The latter
-produces raw execution output only; it does not perform statistical analysis or
-create charts.
+The Phase 2 verification and experiment procedure is in
+[PHASE2_EVALUATION_PLAN.md](PHASE2_EVALUATION_PLAN.md). Run a single
+simulation with `python -m orderrelay`, generate raw replications with
+`python -m orderrelay.experiments.run`, and calculate ten-seed summaries with
+`python -m orderrelay.experiments.summarize`. Exploratory outputs and their
+provenance are in [results/README.md](results/README.md). The implemented
+event flow and class diagram are in [ARCHITECTURE.md](ARCHITECTURE.md).
