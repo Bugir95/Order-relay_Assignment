@@ -12,7 +12,7 @@ The three runners read the **same generated CSV trace** for each load level and 
 
 ## Workload assumptions
 
-The default experiment uses a 1,000-second virtual workload, 10 replications, and arrival rates of 1.5, 3.0, and 4.5 requests/second. These are experimental assumptions from the assignment request, not claims about measured production traffic or values mandated by the professor.
+The default experiment uses a 1,000-second workload trace and 10 replications at the design baseline arrival rate (3.0 requests/second) and two peak loads (1.5× and 2× baseline: 4.5 and 6.0 requests/second). These are workload scenarios, not measured production traffic. The baseline station service rates, server counts, capacities, payment retry limit, and retry backoff are read from `OrderRelayConfig`; the benchmark does not maintain a separate hand-written copy of those design values.
 
 Station settings match the current `orderrelay/system/config.py` baseline:
 
@@ -25,11 +25,11 @@ Station settings match the current `orderrelay/system/config.py` baseline:
 | S5 | 0.5/s | 5 | 8 |
 | S6 | 2.8/s | 1 | 3 |
 
-The runtime trace models the same six-stage pipeline, FIFO server permits, total-system capacity, up to three S4 admission retries with a 0.1-second virtual backoff, S4/S5 cancellation routing to S6, and S6 notification loss. The current configured shipper rejection probability is zero. Capacity `K` includes service plus waiting positions. The generated arrival and service inputs are identical across mechanisms; actual admission/drop outcomes can still differ slightly because wall-clock scheduling and timer resolution affect when concurrent arrivals contend for finite capacity.
+The runtime trace models the same six-stage pipeline, FIFO server permits, total-system capacity, the configured S4 admission retry limit and backoff, S4/S5 cancellation routing to S6, and S6 notification loss. The current configured shipper rejection probability is zero. Capacity `K` includes service plus waiting positions. The generated arrival and service inputs are identical across mechanisms; actual admission/drop outcomes can still differ slightly because wall-clock scheduling and timer resolution affect when concurrent arrivals contend for finite capacity.
 
 ## Interpreting the time scale
 
-The benchmark converts virtual arrival offsets, service demands, and retry backoff into wall-clock waits using `--time-scale` (default `0.001`: one virtual second becomes one millisecond). This is an intentional **I/O-wait workload model**: station service time represents waiting for an external service, not CPU computation. `asyncio.sleep`, `time.sleep`, and Java's timed wait are used consistently to model that latency; they are not claimed to be actual network or database I/O.
+The benchmark converts trace arrival offsets, service demands, and retry backoff into real wall-clock waits using `--time-scale` (default `0.001`: one trace second becomes one millisecond). This is an intentional **I/O-wait workload model**: station service time represents waiting for an external service, not CPU computation. `asyncio.sleep`, `time.sleep`, and Java's timed wait are used consistently to model that latency; they are not claimed to be actual network or database I/O.
 
 Consequently, this benchmark compares concurrency orchestration for an I/O-bound workload. It does **not** establish which runtime is fastest for CPU-bound computation, nor does it turn DES virtual time into runtime performance. Change the time scale only consistently across mechanisms and report it with results.
 
@@ -51,9 +51,12 @@ Java source and trace are copied to the build folder for execution using
 relative filenames, supporting Windows paths containing Vietnamese text.
 Override `--java` and `--javac` with executable paths when needed.
 
-For the DES, application adapters in `orderrelay/simulation/` provide FIFO
-coroutine delivery, absolute timestamp buckets and end-of-run statistics.
-The supplied `bkitevsim/` files match `origin/main`.
+The original OrderRelay DES remains separate: its application adapters in
+`orderrelay/simulation/` use the supplied `bkitevsim/` event scheduler and
+virtual-time event queue. The three runtime comparison runners do not use that
+queue; they use real-time waits to compare asyncio, free-threaded Python, and
+Java virtual-thread concurrency. They are not additional virtual-time DES
+implementations. The supplied `bkitevsim/` framework is left unchanged.
 
 ## Windows prerequisites
 
@@ -62,7 +65,7 @@ The supplied `bkitevsim/` files match `origin/main`.
 Python 3.11+ is sufficient for the existing project and asyncio runner.
 
 ```powershell
-py -3.13 -m orderrelay.runtime_benchmark.run --duration 10 --replications 1 --load-levels low
+py -3.13 -m orderrelay.runtime_benchmark.run --duration 10 --replications 1 --load-levels baseline
 ```
 
 ### Python free-threaded (Mechanism 2)
@@ -71,7 +74,7 @@ Install the official **Python 3.13+ free-threaded Windows build** (the `t` build
 
 ```powershell
 py -3.13t -c "import sys,sysconfig; print(sys.version); print('Py_GIL_DISABLED =', sysconfig.get_config_var('Py_GIL_DISABLED')); print('GIL enabled =', sys._is_gil_enabled())"
-py -3.13t -m orderrelay.runtime_benchmark.run --duration 10 --replications 1 --load-levels low
+py -3.13t -m orderrelay.runtime_benchmark.run --duration 10 --replications 1 --load-levels baseline
 ```
 
 Expected verification is `Py_GIL_DISABLED = 1` and `GIL enabled = False`. If your Python distribution uses a different launcher alias, invoke that interpreter executable directly. The free-threaded mechanism is reported as skipped if the current interpreter does not pass both checks.
@@ -99,7 +102,7 @@ py -3.13 -m orderrelay.runtime_benchmark.run --duration 1000 --replications 10 -
 Run a quick smoke experiment:
 
 ```powershell
-py -3.13 -m orderrelay.runtime_benchmark.run --duration 10 --replications 1 --load-levels low --time-scale 0.001 --output smoke_results.csv
+py -3.13 -m orderrelay.runtime_benchmark.run --duration 10 --replications 1 --load-levels baseline --time-scale 0.001 --output smoke_results.csv
 ```
 
 Run only one mechanism directly:
@@ -145,3 +148,11 @@ Use the same free-threaded Python executable for both Python mechanisms
 to keep the interpreter build fixed while toggling its GIL mode.
 The checked-in examples were produced before these local corrections.
 Use the new output file to review the current code.
+
+
+**Existing CSV files are historical.** The checked-in `runtime_benchmark_results.csv`
+and `examples/runtime_benchmark_smoke_results.csv` were produced before the
+load-level correction and use the older 1.5/3.0/4.5 requests-per-second
+scenarios. Do not treat them as results for the current baseline/1.5×/2×
+experiment. Generate a new output CSV from the updated runner before analyzing
+measurements.

@@ -95,5 +95,5 @@ arrival/service traces and exports CSV measurements. It does not replace the
 OrderRelay DES. Start with a small smoke run before launching the full matrix:
 
 ```bash
-python -m orderrelay.runtime_benchmark.run --duration 10 --replications 1 --load-levels low
+python -m orderrelay.runtime_benchmark.run --duration 10 --replications 1 --load-levels baseline
 ```

@@ -5,7 +5,7 @@ import shutil
 import sys
 import math
 from pathlib import Path
-from .workload import generate_trace
+from .workload import generate_trace, LOAD_LEVELS
 
 ROOT=Path(__file__).resolve().parents[2]
 JAVA_SOURCE=ROOT/"java"/"src"/"main"/"java"/"orderrelay"/"benchmark"/"VirtualThreadBenchmark.java"
@@ -53,7 +53,7 @@ async def run(args):
     records=[]
     with tempfile.TemporaryDirectory(prefix="orderrelay-traces-") as td:
         td=Path(td)
-        for level,rate in (("low",1.5),("normal",3.0),("high",4.5)):
+        for level,rate in LOAD_LEVELS:
             if args.load_levels and level not in args.load_levels: continue
             for rep in range(args.replications):
                 seed=args.seed+rep
@@ -87,12 +87,12 @@ async def run(args):
 
 def main():
     p=argparse.ArgumentParser(description="Paired OrderRelay runtime benchmark (not the DES)")
-    p.add_argument("--duration",type=float,default=1000.0,help="virtual workload duration in seconds")
+    p.add_argument("--duration",type=float,default=1000.0,help="workload trace horizon in seconds")
     p.add_argument("--replications",type=int,default=10)
     p.add_argument("--seed",type=int,default=1000)
-    p.add_argument("--time-scale",type=float,default=0.001,help="wall seconds per virtual second for modeled arrival/service latency")
+    p.add_argument("--time-scale",type=float,default=0.001,help="wall-clock seconds per trace second for arrival/service waits")
     p.add_argument("--workers",type=int,default=32)
-    p.add_argument("--load-levels",nargs="*",choices=("low","normal","high"))
+    p.add_argument("--load-levels",nargs="*",choices=tuple(level for level, _ in LOAD_LEVELS))
     p.add_argument("--output",default="runtime_benchmark_results.csv")
     p.add_argument("--java-build",default="build/java")
     p.add_argument("--skip-java",action="store_true")

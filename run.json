@@ -1,0 +1,164 @@
+{
+  "duration": 1000.0,
+  "orders_created": 3059,
+  "orders_cancelled": 995,
+  "orders_assigned": 2057,
+  "orders_pending_at_end": 7,
+  "order_cancellation_rate": 0.3252696959790781,
+  "payment_final_rejection_rate": 0.2719843085975809,
+  "orders_payment_rejected": 832,
+  "orders_shipper_rejected": 0,
+  "orders_shipper_capacity_cancelled": 163,
+  "orders_shipper_retries_exhausted": 0,
+  "notifications_dropped": 909,
+  "http_responses": 3057,
+  "mean_http_response_time": 1.334894829695023,
+  "mean_notification_delivery_time": 4.511246314763873,
+  "notifications_delivered": 2140,
+  "stations": {
+    "S1": {
+      "arrivals": 3059,
+      "admitted": 3059,
+      "dropped": 0,
+      "completed": 3058,
+      "attempt_drop_rate": 0.0,
+      "drop_rate_basis": "dropped admission attempts / all admission attempts (retries included)",
+      "utilization": 0.37770358529936515,
+      "mean_queue_length": 0.053917849420824934,
+      "mean_wait": 0.017631736239641902,
+      "mean_sojourn": 0.511548752525965,
+      "at_end_in_service": 1,
+      "at_end_waiting": 0
+    },
+    "S2": {
+      "arrivals": 3058,
+      "admitted": 3058,
+      "dropped": 0,
+      "completed": 3058,
+      "attempt_drop_rate": 0.0,
+      "drop_rate_basis": "dropped admission attempts / all admission attempts (retries included)",
+      "utilization": null,
+      "mean_queue_length": 0.0,
+      "mean_wait": 0.0,
+      "mean_sojourn": 0.3320093273289086,
+      "at_end_in_service": 0,
+      "at_end_waiting": 0
+    },
+    "S3": {
+      "arrivals": 3058,
+      "admitted": 3058,
+      "dropped": 0,
+      "completed": 3057,
+      "attempt_drop_rate": 0.0,
+      "drop_rate_basis": "dropped admission attempts / all admission attempts (retries included)",
+      "utilization": 0.5968837778384741,
+      "mean_queue_length": 0.9064449088073038,
+      "mean_wait": 0.29646879317792046,
+      "mean_sojourn": 0.4915823142662491,
+      "at_end_in_service": 1,
+      "at_end_waiting": 0
+    },
+    "S4": {
+      "arrivals": 6591,
+      "admitted": 2225,
+      "dropped": 4366,
+      "completed": 2223,
+      "attempt_drop_rate": 0.6624184494006979,
+      "drop_rate_basis": "dropped admission attempts / all admission attempts (retries included)",
+      "utilization": 0.723219698068277,
+      "mean_queue_length": 0.0,
+      "mean_wait": 0.0,
+      "mean_sojourn": 0.9752156547862532,
+      "at_end_in_service": 2,
+      "at_end_waiting": 0
+    },
+    "S5": {
+      "arrivals": 2223,
+      "admitted": 2060,
+      "dropped": 163,
+      "completed": 2057,
+      "attempt_drop_rate": 0.07332433648223122,
+      "drop_rate_basis": "dropped admission attempts / all admission attempts (retries included)",
+      "utilization": 0.7966778058199845,
+      "mean_queue_length": 0.59736939606712,
+      "mean_wait": 0.290045478243066,
+      "mean_sojourn": 2.2237800002552124,
+      "at_end_in_service": 3,
+      "at_end_waiting": 0
+    },
+    "S6": {
+      "arrivals": 3052,
+      "admitted": 2143,
+      "dropped": 909,
+      "completed": 2140,
+      "attempt_drop_rate": 0.2978374836173001,
+      "drop_rate_basis": "dropped admission attempts / all admission attempts (retries included)",
+      "utilization": 0.7759985831631294,
+      "mean_queue_length": 0.8237408564881518,
+      "mean_wait": 0.38472930618158124,
+      "mean_sojourn": 0.7472229919075049,
+      "at_end_in_service": 1,
+      "at_end_waiting": 2
+    }
+  },
+  "runtime": {
+    "events_processed": 44889,
+    "virtual_time": 999.9734513588953,
+    "wall_time": 1.7162160000298172,
+    "logical_processes": 8,
+    "dispatcher": "bkys_asyncio_coroutine"
+  },
+  "configuration": {
+    "arrival_rate": 3.0,
+    "end_time": 1000.0,
+    "seed": 2026,
+    "shipper_reject_probability": 0.0,
+    "payment_max_retries": 3,
+    "shipper_max_retries": 3,
+    "retry_backoff": 0.1,
+    "stations": {
+      "S1": {
+        "name": "API gateway",
+        "model": "M/M/c",
+        "service_rate": 2.0,
+        "servers": 4,
+        "capacity": null
+      },
+      "S2": {
+        "name": "Menu cache",
+        "model": "M/M/inf",
+        "service_rate": 3.0,
+        "servers": 1,
+        "capacity": null
+      },
+      "S3": {
+        "name": "Order writer",
+        "model": "M/M/1",
+        "service_rate": 5.0,
+        "servers": 1,
+        "capacity": null
+      },
+      "S4": {
+        "name": "Payment authorization",
+        "model": "M/M/n/n",
+        "service_rate": 1.0,
+        "servers": 3,
+        "capacity": 3
+      },
+      "S5": {
+        "name": "Shipper assignment",
+        "model": "M/M/c/K",
+        "service_rate": 0.5,
+        "servers": 5,
+        "capacity": 8
+      },
+      "S6": {
+        "name": "Notifier",
+        "model": "M/M/1/K",
+        "service_rate": 2.8,
+        "servers": 1,
+        "capacity": 3
+      }
+    }
+  }
+}

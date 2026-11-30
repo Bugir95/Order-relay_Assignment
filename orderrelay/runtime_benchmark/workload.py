@@ -6,17 +6,27 @@ import random
 import math
 from pathlib import Path
 
-STATIONS = (
-    ("S1", 2.0, 4, None),
-    ("S2", 3.0, None, None),
-    ("S3", 5.0, 1, None),
-    ("S4", 1.0, 3, 3),
-    ("S5", 0.5, 5, 8),
-    ("S6", 2.8, 1, 3),
+from orderrelay.system.config import OrderRelayConfig
+
+# Use the assignment's OrderRelay configuration as the single source of truth.
+_BASE_CONFIG = OrderRelayConfig()
+STATIONS = tuple(
+    (name, station.service_rate,
+     None if station.model == "M/M/inf" else station.servers,
+     station.capacity)
+    for name, station in _BASE_CONFIG.stations.items()
 )
 FIELDS = ["request_id", "arrival_time"] + [f"{name}_service" for name, *_ in STATIONS]
-PAYMENT_MAX_RETRIES = 3
-RETRY_BACKOFF = 0.1
+PAYMENT_MAX_RETRIES = _BASE_CONFIG.payment_max_retries
+RETRY_BACKOFF = _BASE_CONFIG.retry_backoff
+
+# Workload levels follow the design's baseline and 1.5x–2x peak range.
+BASELINE_ARRIVAL_RATE = _BASE_CONFIG.arrival_rate
+LOAD_LEVELS = (
+    ("baseline", BASELINE_ARRIVAL_RATE),
+    ("peak_1_5x", BASELINE_ARRIVAL_RATE * 1.5),
+    ("peak_2x", BASELINE_ARRIVAL_RATE * 2.0),
+)
 
 def generate_trace(path: str | Path, arrival_rate: float, duration: float, seed: int) -> int:
     """Generate Poisson arrivals and per-station exponential service demands."""
@@ -68,7 +78,6 @@ def load_trace(path: str | Path) -> list[dict]:
             raise ValueError("arrival timestamps must be ordered")
         seen_ids.add(row["request_id"])
         previous_time = row["arrival_time"]
-    # Both implementations use the fixed OrderRelay baseline in this version.
     # Reject a changed sidecar instead of silently measuring different systems.
     with Path(str(path) + ".stations.csv").open(newline="", encoding="utf-8") as stream:
         stations = list(csv.DictReader(stream))
@@ -85,9 +94,9 @@ def load_trace(path: str | Path) -> list[dict]:
     return rows
 
 def main():
-    p = argparse.ArgumentParser(description="Generate a shared OrderRelay runtime trace")
+    p = argparse.ArgumentParser(description="Generate a shared OrderRelay real-time workload trace")
     p.add_argument("--output", default="workload_trace.csv")
-    p.add_argument("--arrival-rate", type=float, default=3.0)
+    p.add_argument("--arrival-rate", type=float, default=BASELINE_ARRIVAL_RATE)
     p.add_argument("--duration", type=float, default=1000.0)
     p.add_argument("--seed", type=int, default=1000)
     a = p.parse_args()

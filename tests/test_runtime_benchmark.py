@@ -3,17 +3,34 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from orderrelay.runtime_benchmark.workload import generate_trace, load_trace, STATIONS
+from orderrelay.runtime_benchmark.workload import (generate_trace, load_trace, STATIONS,
+    LOAD_LEVELS, BASELINE_ARRIVAL_RATE)
+from orderrelay.system.config import OrderRelayConfig
 from orderrelay.runtime_benchmark.python_runners import run_asyncio, _percentile
 
 class SharedWorkloadTests(unittest.TestCase):
+    def test_station_trace_settings_come_from_orderrelay_design_config(self):
+        config = OrderRelayConfig()
+        expected = tuple(
+            (name, station.service_rate,
+             None if station.model == "M/M/inf" else station.servers,
+             station.capacity)
+            for name, station in config.stations.items()
+        )
+        self.assertEqual(STATIONS, expected)
+
+    def test_load_levels_match_design_baseline_and_peak_multipliers(self):
+        self.assertEqual(LOAD_LEVELS, (("baseline", BASELINE_ARRIVAL_RATE),
+                                      ("peak_1_5x", BASELINE_ARRIVAL_RATE * 1.5),
+                                      ("peak_2x", BASELINE_ARRIVAL_RATE * 2.0)))
+
     def test_percentile_uses_nearest_rank(self):
         self.assertEqual(_percentile(list(range(1, 21)), .95), 19)
 
     def test_changed_sidecar_is_rejected(self):
         with tempfile.TemporaryDirectory() as td:
             trace = Path(td) / "trace.csv"
-            generate_trace(trace, 1.5, 2, 9)
+            generate_trace(trace, 4.5, 2, 9)
             sidecar = Path(str(trace) + ".stations.csv")
             sidecar.write_text(sidecar.read_text().replace("S4,1.0,3,3", "S4,1.0,4,4"))
             with self.assertRaisesRegex(ValueError, "sidecar"):
@@ -48,7 +65,7 @@ class SharedWorkloadTests(unittest.TestCase):
         import asyncio
         with tempfile.TemporaryDirectory() as td:
             trace = Path(td)/"trace.csv"
-            generate_trace(trace, 1.5, 2.0, 9)
+            generate_trace(trace, 4.5, 2.0, 9)
             result = asyncio.run(run_asyncio(trace, time_scale=0.00001))
             self.assertEqual(result["requests_submitted"], result["requests_completed"] +
                              result["requests_dropped"])
