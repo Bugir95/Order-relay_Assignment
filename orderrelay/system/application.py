@@ -1,3 +1,4 @@
+
 """OrderRelay six-station queueing network on the supplied BkSys framework."""
 from __future__ import annotations
 import random
@@ -30,8 +31,12 @@ def _make_result(config: OrderRelayConfig, metrics: MetricsCollector, runtime: d
     })
     result["runtime"] = runtime
     result["configuration"] = {
-        "arrival_rate": config.arrival_rate, "end_time": config.end_time,
-        "seed": config.seed, "shipper_reject_probability": config.shipper_reject_probability,
+        "arrival_rate": config.arrival_rate,
+        "end_time": config.end_time,
+        "warmup_time": config.warmup_time,
+        "measurement_duration": config.end_time - config.warmup_time,
+        "seed": config.seed,
+        "shipper_reject_probability": config.shipper_reject_probability,
         "payment_max_retries": config.payment_max_retries,
         "shipper_max_retries": config.shipper_max_retries,
         "retry_backoff": config.retry_backoff,

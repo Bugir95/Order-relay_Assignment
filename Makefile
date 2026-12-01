@@ -1,3 +1,4 @@
+
 # Copyright (C) 2026 pdnguyen of HCMC University of Technology VNU-HCM
 #
 # BKsyspeEvsim release
@@ -13,6 +14,9 @@ PIP ?= $(PYTHON) -m pip
 
 .PHONY: install test test-verbose scenario-coroutine app-distributed app-synchronous orderrelay run-apps clean help
 
+# Added targets for OrderRelay verification and validation
+.PHONY: verify validate validate-queues
+
 # Default target
 help:
 	@echo "BkSys - BkiTevSim Simulation Framework"
@@ -22,10 +26,15 @@ help:
 	@echo "  samples            - Run all sample apps"
 	@echo "  scenario-coroutine - Run coroutine network simulation scenario"
 	@echo "  app-distributed    - Run distributed sequential dispatcher app"
-	@echo "  app-synchronous    - Run simple synchronous app (no asyncio)"
+	@echo "  app-synchronous   - Run simple synchronous app (no asyncio)"
 	@echo "  orderrelay         - Run the OrderRelay DES application"
 	@echo "  run-apps           - Run a specific app (EXAMPLE=module_name)"
 	@echo "  clean              - Clean build artifacts"
+	@echo ""
+	@echo "OrderRelay verification and validation:"
+	@echo "  verify             - Run the complete automated test suite"
+	@echo "  validate           - Run analytical queue validation"
+	@echo "  validate-queues    - Compare simulated queues with analytical results"
 
 
 # Run samples
@@ -59,6 +68,20 @@ run-apps:
 	fi
 	@echo "Running example: $(EXAMPLE)..."
 	$(PYTHON) -m $(EXAMPLE)
+
+
+# Added: OrderRelay verification
+verify:
+	@echo "Running OrderRelay verification tests..."
+	$(PYTHON) -m unittest discover -s tests -v
+
+
+# Added: OrderRelay validation
+validate: validate-queues
+
+validate-queues:
+	@echo "Validating simulated queue models against analytical results..."
+	$(PYTHON) -m unittest tests.test_orderrelay.QueueChecks.test_isolated_queues_approach_analytical_values -v
 
 
 # Clean build artifacts

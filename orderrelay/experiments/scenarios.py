@@ -17,9 +17,15 @@ class Scenario:
     def w5(self) -> int:
         return self.k5 - self.c5
 
-    def build_config(self, seed: int, end_time: float = 1000.0) -> OrderRelayConfig:
-        cfg = OrderRelayConfig(arrival_rate=self.arrival_rate, seed=seed, end_time=end_time,
-                               shipper_reject_probability=self.shipper_reject_probability)
+    def build_config(self, seed: int, end_time: float = 1000.0,
+                 warmup_time: float = 100.0) -> OrderRelayConfig:
+        cfg = OrderRelayConfig(
+            arrival_rate=self.arrival_rate,
+            seed=seed,
+            end_time=end_time,
+            warmup_time=warmup_time,
+            shipper_reject_probability=self.shipper_reject_probability,
+        )
         cfg.stations["S4"].servers = self.n4
         cfg.stations["S4"].capacity = self.n4
         cfg.stations["S5"].servers = self.c5

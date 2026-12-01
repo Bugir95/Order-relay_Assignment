@@ -13,6 +13,7 @@ class StationConfig:
 class OrderRelayConfig:
     arrival_rate: float = 3.0
     end_time: float = 1000.0
+    warmup_time: float = 0.0
     seed: int = 2026
     shipper_reject_probability: float = 0.0
     payment_max_retries: int = 3
@@ -30,6 +31,8 @@ class OrderRelayConfig:
     def validate(self) -> None:
         if self.arrival_rate <= 0 or self.end_time <= 0:
             raise ValueError("arrival_rate and end_time must be positive")
+        if not 0 <= self.warmup_time < self.end_time:
+            raise ValueError("warmup_time must be >= 0 and less than end_time")
         if not 0 <= self.shipper_reject_probability <= 1:
             raise ValueError("shipper_reject_probability must be in [0, 1]")
         if self.retry_backoff < 0:
@@ -45,6 +48,8 @@ class OrderRelayConfig:
                 raise ValueError(f"Invalid station config for {key}")
             if s.model != expected[key]:
                 raise ValueError(f"{key} must use {expected[key]}")
+            if s.model in {"M/M/c", "M/M/inf", "M/M/1"} and s.capacity is not None:
+                raise ValueError(f"{key} must have unlimited waiting capacity")
             if s.model in {"M/M/1/K", "M/M/c/K", "M/M/n/n"} and s.capacity is None:
                 raise ValueError(f"{key} requires capacity")
             if s.capacity is not None and s.capacity < s.servers:
